@@ -547,6 +547,7 @@ class EmulationActivity : Activity() {
             } catch (_: Throwable) {
             }
         }
+        MobileCheatAndBiosManager.unpackBundledSystemFilesIfNeeded(applicationContext)
     }
 
     private fun sanitizeName(s: String): String {
@@ -1739,7 +1740,7 @@ fun showInGameQuickDrawer() {
         val measuredFps = if (NativeLibretroBridge.isLibraryLoaded) NativeLibretroBridge.nativeGetMeasuredFps() else 60.0
         val frameMs = if (measuredFps > 1.0) 1000.0 / measuredFps else 16.7
         val telemetryPill = TextView(this).apply {
-            text = String.format(Locale.US, "STORM RETROARCH 2.7.5  |  %.1f FPS  |  %.1f ms", measuredFps, frameMs)
+            text = String.format(Locale.US, "STORM RETROARCH 2.8.1  |  %.1f FPS  |  %.1f ms", measuredFps, frameMs)
             fontFeatureSettings = "tnum"
             setTextColor(StormThemeEngine.lighten(accent, 0.25f))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
@@ -2224,7 +2225,7 @@ fun showInGameQuickDrawer() {
         body.addView(perfCard, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12f) })
 
         // 6.2 RetroAchievements Quick Viewer
-        val achBtn = createIconActionButton(StormVectorIcons.STAR, "Достижения игры", isAccent = false) {
+        val achBtn = createIconActionButton(StormVectorIcons.STAR, "Достижения игры (RA)", isAccent = false) {
             showInGameAchievementsDialog()
         }.apply {
             background = StormThemeEngine.createVolumetricButtonDrawable(

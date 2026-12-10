@@ -1,5 +1,5 @@
 /* ==========================================================================
-   STORM RETROARCH 2.7.5 - MOBILE STUDIO FRONTEND ENGINE (studio.js)
+   STORM RETROARCH 2.8.1 - MOBILE STUDIO FRONTEND ENGINE (studio.js)
    Hardware-Accelerated STORM AURORA FLUID Architecture
    12 Interactive Studio Modules + 120Hz Spring Choreography + Virtual Grid
    Zero Em-Dash, Zero Emojis, Single Vector Icon Mandate
@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "2.7.5";
+  const APP_VERSION = "2.8.1";
   const hasBridge = typeof window.StormBridge !== "undefined";
 
   /* ------------------------------------------------------------------------
@@ -1351,7 +1351,7 @@
       '</div>'
     ) : (
       '<div class="hero-spotlight-card stagger-card" style="--stagger-i:0;">' +
-        '<span class="hero-eyebrow">STORM RETROARCH 2.7.5</span>' +
+        '<span class="hero-eyebrow">STORM RETROARCH 2.8.1</span>' +
         '<h2 class="hero-game-title">' + (isRu() ? "Добро пожаловать в консоль-студию" : "Welcome to STORM Console Studio") + '</h2>' +
         '<p class="section-subtitle">' + (isRu() ? "20 флагманских ядер уже вшиты в APK и готовы к мгновенному офлайн-запуску. Укажите папку с играми или откройте файл ROM:" : "20 flagship cores are pre-bundled inside APK for instant offline play. Pick your ROM folder or open a file:") + '</p>' +
         '<div class="hero-actions-row">' +
@@ -1547,6 +1547,7 @@
             '<button type="button" class="btn-3d btn-3d-primary btn-3d-sm" style="flex:1 1 auto;min-width:96px;" data-action="launch-game" data-game="' + esc(g.id) + '" data-slot="-1">' +
               ico("play") + '<span>' + esc(tr("play")) + '</span>' +
             '</button>' +
+            '<button type="button" class="badge-pill badge-amber" style="cursor:pointer;" data-action="open-game-achievements" data-game="' + esc(g.id) + '" title="RetroAchievements">RA</button>' +
             '<button type="button" class="icon-btn-3d" data-action="inspect-game" data-game="' + esc(g.id) + '" aria-label="Inspector">' +
               ico("sliders") +
             '</button>' +
@@ -3520,7 +3521,7 @@
     if (!modal || !box) return;
     box.innerHTML =
       '<div class="section-head">' +
-        '<div><h3 class="section-title" id="studioHubTitle">' + (isRu() ? "Все 12 модулей STORM RETROARCH 2.7.5" : "All 12 STORM Studio Modules") + '</h3><p class="section-subtitle">' + (isRu() ? "Выберите нужный раздел консоли в одно касание" : "Jump to any console subsystem in 1 tap") + '</p></div>' +
+        '<div><h3 class="section-title" id="studioHubTitle">' + (isRu() ? "Все 12 модулей STORM RETROARCH 2.8.1" : "All 12 STORM Studio Modules") + '</h3><p class="section-subtitle">' + (isRu() ? "Выберите нужный раздел консоли в одно касание" : "Jump to any console subsystem in 1 tap") + '</p></div>' +
         '<button type="button" class="icon-btn-3d" data-action="close-modals" aria-label="Close">' + ico("close") + '</button>' +
       '</div>' +
       '<div class="quick-bento-grid">' +
@@ -3569,7 +3570,10 @@
             '<p class="section-subtitle">' + esc(g.platform) + ' | ' + esc(g.region) + (g.sizeMb ? ' | ' + esc(g.sizeMb) : '') + ' | ' + esc(playLabel) + '</p>' +
           '</div>' +
         '</div>' +
-        '<button type="button" class="icon-btn-3d" data-action="close-modals" aria-label="Close">' + ico("close") + '</button>' +
+        '<div style="display:flex;align-items:center;gap:8px;">' +
+          '<button type="button" class="badge-pill badge-amber" style="cursor:pointer;" data-action="open-game-achievements" data-game="' + esc(g.id) + '" title="RetroAchievements">RA</button>' +
+          '<button type="button" class="icon-btn-3d" data-action="close-modals" aria-label="Close">' + ico("close") + '</button>' +
+        '</div>' +
       '</div>' +
 
       '<div class="action-trio-grid">' +
@@ -3897,7 +3901,7 @@
         window.StormBridge.exportSavesBackupZip();
       } else if (item.action === "check-updates") {
         if (hasBridge && window.StormBridge.checkForUpdates) window.StormBridge.checkForUpdates();
-        else showToast(isRu() ? "У вас установлена актуальная версия (2.7.5)" : "STORM RETROARCH 2.7.5 is up to date");
+        else showToast(isRu() ? "У вас установлена актуальная версия (2.8.1)" : "STORM RETROARCH 2.8.1 is up to date");
       }
     }
   }

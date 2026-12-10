@@ -53,12 +53,12 @@ class StormNativeBridge(
     @Volatile
     private var lastUpdateInfo: MobileUpdateInfo = MobileUpdateInfo(
         updateAvailable = false,
-        currentVersion = "2.7.5",
-        latestVersion = "2.7.5",
+        currentVersion = "2.8.1",
+        latestVersion = "2.8.1",
         apkDownloadUrl = "",
         releaseNotes = "",
         releasePageUrl = "https://github.com/ReiKatari/STORM_RETROARCH/releases",
-        statusMessage = "STORM RETROARCH 2.7.5"
+        statusMessage = "STORM RETROARCH 2.8.1"
     )
 
     @Volatile
@@ -85,6 +85,7 @@ class StormNativeBridge(
             cachedLibrary.clear()
             cachedLibrary.addAll(games)
 
+            MobileCheatAndBiosManager.unpackBundledSystemFilesIfNeeded(appCtx)
             val sysDir = MobileCheatAndBiosManager.getEffectiveSystemDir(appCtx)
             cachedBiosItems = MobileCheatAndBiosManager.scanBiosCatalog(sysDir)
 
@@ -162,8 +163,8 @@ class StormNativeBridge(
         includeSlowScans: Boolean = true
     ): JSONObject {
         val root = JSONObject()
-        root.put("version", "2.7.5")
-        root.put("versionCode", 275)
+        root.put("version", "2.8.1")
+        root.put("versionCode", 281)
         root.put("warming", !startupWarmDone)
         root.put("abi", MobileCoreRegistry.detectDeviceAbi())
         root.put("sdkInt", Build.VERSION.SDK_INT)
@@ -1300,7 +1301,7 @@ class StormNativeBridge(
 
     @JavascriptInterface
     fun checkForUpdates() {
-        AutoUpdateHelper.checkForUpdateAsync("2.7.5") { info ->
+        AutoUpdateHelper.checkForUpdateAsync("2.8.1") { info ->
             lastUpdateInfo = info
             emitStormEvent("updateStatus", serializeUpdateInfo(info))
             emitToast(info.statusMessage)
@@ -1313,9 +1314,9 @@ class StormNativeBridge(
         if (!info.updateAvailable || info.apkDownloadUrl.isBlank()) {
             emitToast(
                 if (StormLocalization.currentLanguage == "ru") {
-                    "Установлена актуальная версия 2.7.5"
+                    "Установлена актуальная версия 2.8.1"
                 } else {
-                    "STORM RETROARCH 2.7.5 is up to date"
+                    "STORM RETROARCH 2.8.1 is up to date"
                 }
             )
             return
@@ -1468,6 +1469,7 @@ class StormNativeBridge(
         emitStormEvent("storagePermission", JSONObject().put("granted", granted))
         if (granted) {
             bgExecutor.execute {
+                MobileCheatAndBiosManager.unpackBundledSystemFilesIfNeeded(appCtx)
                 MobileCheatAndBiosManager.unpackStarterCheatsIfNeeded(appCtx)
                 val scanned = MobileLibraryAndCoverEngine.scanLibraryDirectories(appCtx)
                 cachedLibrary.clear()
@@ -1717,7 +1719,7 @@ class StormNativeBridge(
             val conn = URL(urlStr).openConnection() as HttpURLConnection
             conn.connectTimeout = timeoutMs
             conn.readTimeout = timeoutMs
-            conn.setRequestProperty("User-Agent", "STORM-RETROARCH/2.7.5 (Android; RetroAchievements Client)")
+            conn.setRequestProperty("User-Agent", "STORM-RETROARCH/2.8.1 (Android; RetroAchievements Client)")
             if (conn.responseCode in 200..299) {
                 conn.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
             } else null

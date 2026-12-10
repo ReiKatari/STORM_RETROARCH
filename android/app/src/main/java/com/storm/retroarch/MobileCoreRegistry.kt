@@ -70,7 +70,7 @@ object MobileCoreRegistry {
     const val STORM_PUBLIC_ROOT = "/storage/emulated/0/STORM RETROARCH"
     const val STORM_MIRROR_CORES_BASE = "https://stormgamesworld.ru/uploads/programs/STORM_RETROARCH/cores"
     const val BUILDBOT_ANDROID_BASE = "https://buildbot.libretro.com/nightly/android/latest"
-    private const val USER_AGENT = "STORM-RETROARCH/2.7.5 (Android; LibretroCoreLoader)"
+    private const val USER_AGENT = "STORM-RETROARCH/2.8.1 (Android; LibretroCoreLoader)"
     private const val MIN_VALID_SO_BYTES = 32768L
 
     private val downloadExecutor = Executors.newFixedThreadPool(2)
@@ -639,6 +639,7 @@ object MobileCoreRegistry {
             if (p.contains("nintendo 64") || p == "n64") return "n64"
             if (p.contains("gamecube") && p.contains("wii")) return "gamecube_wii"
             if (p.contains("gamecube") || p == "gc" || p == "ngc") return "gamecube"
+            if (p.contains("wii u") || p == "wiiu") return "wiiu"
             if (p.contains("wii")) return "wii"
             if (p.contains("nintendo entertainment") || p.contains("nes") || p.contains("famicom") || p.contains("dendy")) return "nes"
 

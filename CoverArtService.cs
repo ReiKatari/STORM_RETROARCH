@@ -885,7 +885,7 @@ public static class CoverArtService
 
         foreach (var sysDir in sysDirs)
         {
-            string encSys = Uri.EscapeDataString(sysDir);
+            string encSys = Uri.EscapeDataString(SanitizeLibretroSegment(sysDir));
             foreach (var folder in folders)
             {
                 var dirIndex = await GetLibretroDirectoryIndexAsync(encSys, folder).ConfigureAwait(false);
@@ -894,7 +894,7 @@ public static class CoverArtService
                     var verifiedMatches = MatchCandidatesInDirectoryIndex(dirIndex, candidates, item.Name, item.Region, item.RevisionTag, item.GameCode);
                     foreach (var exactServerName in verifiedMatches)
                     {
-                        string cdnUrl = $"https://thumbnails.libretro.com/{encSys}/{folder}/{Uri.EscapeDataString(exactServerName)}.png";
+                        string cdnUrl = $"https://thumbnails.libretro.com/{encSys}/{folder}/{Uri.EscapeDataString(SanitizeLibretroSegment(exactServerName))}.png";
                         var data = await TryDownloadBufferWithSymlink(cdnUrl).ConfigureAwait(false);
                         if (data != null && IsSupportedBitmapBytes(data)) return data;
                     }
@@ -905,7 +905,7 @@ public static class CoverArtService
                     int limit = folder == "Named_Boxarts" ? Math.Min(candidates.Count, 8) : Math.Min(candidates.Count, 4);
                     for (int idx = 0; idx < limit; idx++)
                     {
-                        string encCand = Uri.EscapeDataString(candidates[idx]);
+                        string encCand = Uri.EscapeDataString(SanitizeLibretroSegment(candidates[idx]));
                         string cdnUrl = $"https://thumbnails.libretro.com/{encSys}/{folder}/{encCand}.png";
                         var data = await TryDownloadBufferWithSymlink(cdnUrl).ConfigureAwait(false);
                         if (data != null && IsSupportedBitmapBytes(data)) return data;
@@ -931,7 +931,7 @@ public static class CoverArtService
             {
                 string url = $"https://en.wikipedia.org/api/rest_v1/page/summary/{Uri.EscapeDataString(q)}";
                 using var req = new HttpRequestMessage(HttpMethod.Get, url);
-                req.Headers.UserAgent.ParseAdd("STORM-RETROARCH/2.6.1 (Game Media Engine; contact@stormgamesworld.ru)");
+                req.Headers.UserAgent.ParseAdd("STORM-RETROARCH/2.8.1 (Game Media Engine; contact@stormgamesworld.ru)");
                 using var resp = await _httpClient.SendAsync(req).ConfigureAwait(false);
                 if (!resp.IsSuccessStatusCode) continue;
 
@@ -961,7 +961,7 @@ public static class CoverArtService
                 if (!string.IsNullOrEmpty(imgUrl))
                 {
                     using var imgReq = new HttpRequestMessage(HttpMethod.Get, imgUrl);
-                    imgReq.Headers.UserAgent.ParseAdd("STORM-RETROARCH/2.6.1 (Game Media Engine)");
+                    imgReq.Headers.UserAgent.ParseAdd("STORM-RETROARCH/2.8.1 (Game Media Engine)");
                     using var imgResp = await _httpClient.SendAsync(imgReq).ConfigureAwait(false);
                     if (imgResp.IsSuccessStatusCode)
                     {
@@ -1417,10 +1417,25 @@ public static class CoverArtService
         }
 
         // Nintendo
-        if (p.Contains("SUPER NINTENDO") || p.Contains("SNES") || p.Contains("SUPER FAMICOM"))
+        if (p.Contains("SATELLAVIEW") || p.Contains("BS-X") || e == ".bs")
+        {
+            Add("Nintendo - Satellaview");
+            Add("Nintendo - Super Nintendo Entertainment System");
+        }
+        else if (p.Contains("SUFAMI"))
+        {
+            Add("Nintendo - Sufami Turbo");
+            Add("Nintendo - Super Nintendo Entertainment System");
+        }
+        else if (p.Contains("SUPER NINTENDO") || p.Contains("SNES") || p.Contains("SUPER FAMICOM"))
             Add("Nintendo - Super Nintendo Entertainment System");
         else if (p.Contains("FAMILY COMPUTER DISK") || p.Contains("FAMICOM DISK") || p.Contains("FDS") || e == ".fds")
             Add("Nintendo - Family Computer Disk System");
+        else if (p.Contains("64DD") || e == ".ndd")
+        {
+            Add("Nintendo - Nintendo 64DD");
+            Add("Nintendo - Nintendo 64");
+        }
         else if (p.Contains("NINTENDO 64") || p.Contains("N64"))
             Add("Nintendo - Nintendo 64");
         else if (p.Contains("GAME BOY ADVANCE") || p.Contains("GBA") || e == ".gba")
@@ -1440,7 +1455,7 @@ public static class CoverArtService
             Add("Nintendo - Virtual Boy");
         else if (p.Contains("POKEMON MINI") || p.Contains("POKÉMON MINI"))
             Add("Nintendo - Pokemon Mini");
-        else if (p.Contains("WII U") || p.Contains("WIIU"))
+        else if (p.Contains("WII U") || p.Contains("WIIU") || e is ".wua" or ".wux" or ".rpx")
             Add("Nintendo - Wii U");
         else if (p.Contains("GAMECUBE / WII") || (p.Contains("GAMECUBE") && p.Contains("WII")))
         {
@@ -1480,8 +1495,28 @@ public static class CoverArtService
             Add("Sega - Mega Drive - Genesis");
         else if (p.Contains("SATURN"))
             Add("Sega - Saturn");
+        else if (p.Contains("NAOMI 2") || p.Contains("NAOMI2"))
+        {
+            Add("MAME");
+            Add("Sega - Naomi");
+        }
+        else if (p.Contains("NAOMI"))
+        {
+            Add("Sega - Naomi");
+            Add("MAME");
+        }
+        else if (p.Contains("HIKARU") || p.Contains("SYSTEM SP") || p.Contains("SEGASP") || p.Contains("TRIFORCE"))
+            Add("MAME");
+        else if (p.Contains("VMU") || e is ".vmu" or ".vms" or ".dci")
+            Add("Sega - Dreamcast");
         else if (p.Contains("DREAMCAST"))
             Add("Sega - Dreamcast");
+
+        if (p.Contains("ATOMISWAVE"))
+        {
+            Add("Sammy - Atomiswave");
+            Add("MAME");
+        }
 
         // Sony
         if (p.Contains("PLAYSTATION VITA") || p.Contains("PS VITA") || p.Contains("PSVITA"))
@@ -1498,7 +1533,7 @@ public static class CoverArtService
         // NEC
         if (p.Contains("PC ENGINE CD") || p.Contains("TURBOGRAFX-CD") || p.Contains("TURBOGRAFX CD"))
             Add("NEC - PC Engine CD - TurboGrafx-CD");
-        else if (p.Contains("SUPERGRAFX") || p.Contains("SUPER GRAFX"))
+        else if (p.Contains("SUPERGRAFX") || p.Contains("SUPER GRAFX") || e == ".sgx")
             Add("NEC - PC Engine SuperGrafx");
         else if (p.Contains("PC-FX") || p.Contains("PCFX"))
             Add("NEC - PC-FX");
@@ -1542,8 +1577,11 @@ public static class CoverArtService
             Add("Sinclair - ZX Spectrum");
         if (p.Contains("AMSTRAD") || p.Contains("CPC"))
             Add("Amstrad - CPC");
-        if (p.Contains("MSX2"))
+        if (p.Contains("MSX2") || e == ".mx2")
+        {
             Add("Microsoft - MSX2");
+            Add("Microsoft - MSX");
+        }
         else if (p.Contains("MSX"))
             Add("Microsoft - MSX");
         if (p.Contains("PC-98") || p.Contains("PC98"))
@@ -1589,6 +1627,12 @@ public static class CoverArtService
         }
 
         return list;
+    }
+
+    private static string SanitizeLibretroSegment(string seg)
+    {
+        if (string.IsNullOrEmpty(seg)) return "";
+        return Regex.Replace(seg, @"[&*/:`<>?\\|""]", "_").Trim();
     }
 
     private static string SanitizeFileName(string name)

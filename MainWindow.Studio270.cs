@@ -70,8 +70,8 @@ public partial class MainWindow
             ItemsCheevosCards.ItemsSource = _studioCheevosCards;
         }
 
-        // 4. Update Window Title to 2.7.5
-        Title = "STORM RETROARCH 2.7.5";
+        // 4. Update Window Title to 2.8.1
+        Title = "STORM RETROARCH 2.8.1";
     }
 
     private void InitHudDropdowns()

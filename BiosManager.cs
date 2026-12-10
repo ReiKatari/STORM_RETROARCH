@@ -177,14 +177,26 @@ public static class BiosManager
             Description = "Системный BIOS аркадной платформы Sega NAOMI для ядра Flycast." });
         AddCurated(new() { FileName = "awbios.zip", RelativePath = "dc/awbios.zip", Platform = "Sammy Atomiswave [Arcade BIOS]", PlatformCategory = "Sega", ExpectedMd5 = "", ExpectedSize = 131072, IsOptional = false,
             Description = "Системный BIOS аркадной платформы Sammy Atomiswave для ядра Flycast." });
+        AddCurated(new() { FileName = "vmu_bios.bin", RelativePath = "vmu_bios.bin", Platform = "Sega Dreamcast VMU", PlatformCategory = "Sega", ExpectedMd5 = "322054c6d7b7ea5fd0388eee7b636fb0", ExpectedSize = 65536, IsOptional = true,
+            Description = "Системный BIOS виртуальной карты памяти Sega VMU для ядра VeMUlator." });
+        AddCurated(new() { FileName = "32X_G_BIOS.BIN", RelativePath = "32X_G_BIOS.BIN", Platform = "Sega 32X [Genesis Mode]", PlatformCategory = "Sega", ExpectedMd5 = "6a5433f6a132a2b683635819a6dcf085", ExpectedSize = 256, IsOptional = true,
+            Description = "Загрузочный BIOS Sega 32X (68000 Genesis Mode) для PicoDrive / BlastEm." });
+        AddCurated(new() { FileName = "32X_M_BIOS.BIN", RelativePath = "32X_M_BIOS.BIN", Platform = "Sega 32X [Master SH2]", PlatformCategory = "Sega", ExpectedMd5 = "f88354ec482be09aeccd76a97bb75868", ExpectedSize = 2048, IsOptional = true,
+            Description = "Загрузочный BIOS ведущего процессора SH-2 Sega 32X." });
+        AddCurated(new() { FileName = "32X_S_BIOS.BIN", RelativePath = "32X_S_BIOS.BIN", Platform = "Sega 32X [Slave SH2]", PlatformCategory = "Sega", ExpectedMd5 = "7f041b6a55cd7423a6c08a219335269e", ExpectedSize = 1024, IsOptional = true,
+            Description = "Загрузочный BIOS ведомого процессора SH-2 Sega 32X." });
 
         // === NINTENDO NEXT-GEN & PORTABLES ===
         AddCurated(new() { FileName = "aes_keys.txt", RelativePath = "citra/sysdata/aes_keys.txt", Platform = "Nintendo 3DS [AES Keys]", PlatformCategory = "Nintendo", ExpectedMd5 = "", ExpectedSize = 0, IsOptional = true,
             Description = "Таблица криптографических ключей AES для расшифровки зашифрованных образов 3DS в Citra/Azahar." });
         AddCurated(new() { FileName = "keys.txt", RelativePath = "cemu/keys.txt", Platform = "Nintendo Wii U [Title Keys]", PlatformCategory = "Nintendo", ExpectedMd5 = "", ExpectedSize = 0, IsOptional = true,
             Description = "Ключи шифрования дисков и обновлений Nintendo Wii U для ядра Cemu." });
-        AddCurated(new() { FileName = "IPL.bin", RelativePath = "dolphin-emu/Sys/GC/IPL.bin", Platform = "Nintendo GameCube [IPL]", PlatformCategory = "Nintendo", ExpectedMd5 = "", ExpectedSize = 2097152, IsOptional = true,
-            Description = "Загрузочный образ Initial Program Loader (IPL) консоли Nintendo GameCube для ядра Dolphin." });
+        AddCurated(new() { FileName = "IPL.bin", RelativePath = "dolphin-emu/Sys/GC/USA/IPL.bin", Platform = "Nintendo GameCube [USA IPL]", PlatformCategory = "Nintendo", ExpectedMd5 = "b17148254a5799684c7d783206504926", ExpectedSize = 2097152, IsOptional = true,
+            Description = "Загрузочный образ IPL консоли Nintendo GameCube (USA) для ядра Dolphin." });
+        AddCurated(new() { FileName = "IPL.bin", RelativePath = "dolphin-emu/Sys/GC/EUR/IPL.bin", Platform = "Nintendo GameCube [EUR IPL]", PlatformCategory = "Nintendo", ExpectedMd5 = "db92574caab77a7ec99d4605fd6f2450", ExpectedSize = 2097152, IsOptional = true,
+            Description = "Загрузочный образ IPL консоли Nintendo GameCube (Europe) для ядра Dolphin." });
+        AddCurated(new() { FileName = "IPL.bin", RelativePath = "dolphin-emu/Sys/GC/JAP/IPL.bin", Platform = "Nintendo GameCube [JAP IPL]", PlatformCategory = "Nintendo", ExpectedMd5 = "fc924a7c879b661abc37cec4f018fdf3", ExpectedSize = 2097152, IsOptional = true,
+            Description = "Загрузочный образ IPL консоли Nintendo GameCube (Japan) для ядра Dolphin." });
         AddCurated(new() { FileName = "gba_bios.bin", RelativePath = "gba_bios.bin", Platform = "Game Boy Advance", PlatformCategory = "Nintendo", ExpectedMd5 = "aabe92a89c99253a86350f23b6f9362f", ExpectedSize = 16384, IsOptional = true,
             Description = "Официальный загрузочный BIOS GBA. Устраняет графические артефакты в интро и улучшает тайминги звука." });
         AddCurated(new() { FileName = "gb_bios.bin", RelativePath = "gb_bios.bin", Platform = "Game Boy (DMG)", PlatformCategory = "Nintendo", ExpectedMd5 = "32fbbd84168d3482956eb3c5e361018a", ExpectedSize = 256, IsOptional = true,
@@ -201,6 +213,10 @@ public static class BiosManager
         // === ARCADE / NEO GEO / CPS ===
         AddCurated(new() { FileName = "neogeo.zip", RelativePath = "neogeo.zip", Platform = "SNK Neo Geo AES / MVS", PlatformCategory = "Arcade / Neo Geo", ExpectedMd5 = "", ExpectedSize = 1500000, IsOptional = false,
             Description = "Комплект системных BIOS аркадной системы Neo Geo MVS и AES для FBNeo и MAME." });
+        AddCurated(new() { FileName = "megaplay.zip", RelativePath = "megaplay.zip", Platform = "Sega Mega Play [Arcade BIOS]", PlatformCategory = "Arcade / Neo Geo", ExpectedMd5 = "9ca79e5f56278d6a93c68ea5d94a7f91", ExpectedSize = 50159, IsOptional = true,
+            Description = "Системный BIOS аркадной платы Sega Mega Play для FBNeo и MAME." });
+        AddCurated(new() { FileName = "megatech.zip", RelativePath = "megatech.zip", Platform = "Sega Mega-Tech [Arcade BIOS]", PlatformCategory = "Arcade / Neo Geo", ExpectedMd5 = "7781409ef6bd6aea58896dd5c385795f", ExpectedSize = 24842, IsOptional = true,
+            Description = "Системный BIOS аркадной платы Sega Mega-Tech для FBNeo и MAME." });
         AddCurated(new() { FileName = "pgm.zip", RelativePath = "pgm.zip", Platform = "IGS PolyGame Master [PGM BIOS]", PlatformCategory = "Arcade / Neo Geo", ExpectedMd5 = "", ExpectedSize = 131072, IsOptional = false,
             Description = "Системный BIOS аркадной платы IGS PGM для FBNeo/MAME." });
         AddCurated(new() { FileName = "qsound_hle.zip", RelativePath = "qsound_hle.zip", Platform = "Capcom CPS-2 QSound", PlatformCategory = "Arcade / Neo Geo", ExpectedMd5 = "", ExpectedSize = 2048, IsOptional = true,
@@ -398,7 +414,80 @@ public static class BiosManager
         }
     }
 
-    public static List<BiosInfoItem> InspectSystemDirectory() { CheckAllBios(); return Database; }
+    public static List<BiosInfoItem> InspectSystemDirectory()
+    {
+        EnsureBundledSystemFilesExtracted();
+        CheckAllBios();
+        return Database;
+    }
+
+    private static volatile bool _bundledSystemExtracted;
+
+    public static int EnsureBundledSystemFilesExtracted(bool forceCheck = false)
+    {
+        if (_bundledSystemExtracted && !forceCheck) return 0;
+        int copied = 0;
+        try
+        {
+            if (!Directory.Exists(SystemDir))
+            {
+                Directory.CreateDirectory(SystemDir);
+            }
+
+            string? bundledRoot = FindBundledSystemDir();
+            if (!string.IsNullOrEmpty(bundledRoot) && Directory.Exists(bundledRoot))
+            {
+                foreach (var srcFile in Directory.GetFiles(bundledRoot, "*", SearchOption.AllDirectories))
+                {
+                    string rel = Path.GetRelativePath(bundledRoot, srcFile);
+                    if (string.IsNullOrWhiteSpace(rel) || rel.Contains("..")) continue;
+                    string destFile = Path.Combine(SystemDir, rel);
+                    if (File.Exists(destFile) && new FileInfo(destFile).Length > 0) continue;
+
+                    string? destDir = Path.GetDirectoryName(destFile);
+                    if (!string.IsNullOrEmpty(destDir) && !Directory.Exists(destDir))
+                    {
+                        Directory.CreateDirectory(destDir);
+                    }
+
+                    File.Copy(srcFile, destFile, overwrite: true);
+                    copied++;
+                }
+            }
+            _bundledSystemExtracted = true;
+        }
+        catch { }
+        return copied;
+    }
+
+    private static string? FindBundledSystemDir()
+    {
+        var candidates = new List<string>();
+        try
+        {
+            string baseDir = AppContext.BaseDirectory;
+            if (!string.IsNullOrEmpty(baseDir))
+            {
+                candidates.Add(Path.Combine(baseDir, "Assets", "system"));
+                var cur = new DirectoryInfo(baseDir);
+                for (int i = 0; i < 4 && cur?.Parent != null; i++)
+                {
+                    cur = cur.Parent;
+                    candidates.Add(Path.Combine(cur.FullName, "Assets", "system"));
+                }
+            }
+        }
+        catch { }
+
+        candidates.Add(Path.Combine(CoreManager.AppDir, "Assets", "system"));
+        candidates.Add(Path.Combine(CoreManager.InstallDir, "Assets", "system"));
+
+        foreach (var c in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (Directory.Exists(c)) return c;
+        }
+        return null;
+    }
 
     public static void EnsureStandardBiosSubfolders()
     {
@@ -422,6 +511,9 @@ public static class BiosManager
                 "xemu",
                 "dc",
                 "dolphin-emu/Sys/GC",
+                "dolphin-emu/Sys/GC/USA",
+                "dolphin-emu/Sys/GC/EUR",
+                "dolphin-emu/Sys/GC/JAP",
                 "citra/sysdata",
                 "cemu",
                 "mame/bios",
@@ -436,6 +528,8 @@ public static class BiosManager
                 string p = Path.Combine(SystemDir, sub.Replace('/', Path.DirectorySeparatorChar));
                 if (!Directory.Exists(p)) Directory.CreateDirectory(p);
             }
+
+            EnsureBundledSystemFilesExtracted();
         }
         catch { }
     }

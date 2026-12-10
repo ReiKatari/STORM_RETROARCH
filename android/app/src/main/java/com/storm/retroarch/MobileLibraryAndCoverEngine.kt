@@ -194,9 +194,13 @@ object MobileLibraryAndCoverEngine {
         "nes" to "Nintendo - Nintendo Entertainment System",
         "fds" to "Nintendo - Family Computer Disk System",
         "snes" to "Nintendo - Super Nintendo Entertainment System",
+        "satellaview" to "Nintendo - Satellaview",
+        "sufami" to "Nintendo - Sufami Turbo",
         "n64" to "Nintendo - Nintendo 64",
+        "n64dd" to "Nintendo - Nintendo 64DD",
         "gamecube" to "Nintendo - GameCube",
         "wii" to "Nintendo - Wii",
+        "wiiu" to "Nintendo - Wii U",
         "gamecube_wii" to "Nintendo - GameCube",
         "gb" to "Nintendo - Game Boy",
         "gbc" to "Nintendo - Game Boy Color",
@@ -220,12 +224,19 @@ object MobileLibraryAndCoverEngine {
         "segapico" to "Sega - PICO",
         "saturn" to "Sega - Saturn",
         "dreamcast" to "Sega - Dreamcast",
+        "vmu" to "Sega - Dreamcast",
         "naomi" to "Sega - Naomi",
+        "naomi2" to "MAME",
+        "atomiswave" to "Sammy - Atomiswave",
+        "hikaru" to "MAME",
+        "systemsp" to "MAME",
+        "triforce" to "MAME",
         "arcade" to "FBNeo - Arcade Games",
         "neogeo" to "SNK - Neo Geo",
         "neogeocd" to "SNK - Neo Geo CD",
         "cps" to "FBNeo - Arcade Games",
         "pce" to "NEC - PC Engine - TurboGrafx 16",
+        "supergrafx" to "NEC - PC Engine SuperGrafx",
         "pcecd" to "NEC - PC Engine CD - TurboGrafx-CD",
         "pcfx" to "NEC - PC-FX",
         "ngp" to "SNK - Neo Geo Pocket Color",
@@ -250,6 +261,7 @@ object MobileLibraryAndCoverEngine {
         "c64" to "Commodore - 64",
         "zxspectrum" to "Sinclair - ZX Spectrum",
         "msx" to "Microsoft - MSX",
+        "msx2" to "Microsoft - MSX2",
         "amstrad" to "Amstrad - CPC",
         "pc98" to "NEC - PC-98",
         "x68000" to "Sharp - X68000",
@@ -1496,6 +1508,55 @@ object MobileLibraryAndCoverEngine {
         return raw.replace(Regex("[\\\\/:*?\"<>|]"), "_").replace(Regex("\\s+"), " ").trim()
     }
 
+    private fun resolveLibretroThumbnailSystems(rom: MobileRomItem): List<String> {
+        val out = LinkedHashSet<String>()
+        val p = rom.platform.uppercase(Locale.ROOT)
+        val e = rom.extension.trim().trimStart('.').lowercase(Locale.ROOT)
+
+        when {
+            p.contains("64DD") || e == "ndd" -> {
+                out.add("Nintendo - Nintendo 64DD")
+                out.add("Nintendo - Nintendo 64")
+            }
+            p.contains("SATELLAVIEW") || p.contains("BS-X") || e == "bs" -> {
+                out.add("Nintendo - Satellaview")
+                out.add("Nintendo - Super Nintendo Entertainment System")
+            }
+            p.contains("SUFAMI") -> {
+                out.add("Nintendo - Sufami Turbo")
+                out.add("Nintendo - Super Nintendo Entertainment System")
+            }
+            p.contains("NAOMI 2") || p.contains("NAOMI2") -> {
+                out.add("MAME")
+                out.add("Sega - Naomi")
+            }
+            p.contains("ATOMISWAVE") -> {
+                out.add("Sammy - Atomiswave")
+                out.add("MAME")
+            }
+            p.contains("HIKARU") || p.contains("SYSTEM SP") || p.contains("SEGASP") || p.contains("TRIFORCE") -> {
+                out.add("MAME")
+            }
+            p.contains("SUPERGRAFX") || p.contains("SUPER GRAFX") || e == "sgx" -> {
+                out.add("NEC - PC Engine SuperGrafx")
+                out.add("NEC - PC Engine - TurboGrafx 16")
+            }
+            p.contains("MSX2") || e == "mx2" -> {
+                out.add("Microsoft - MSX2")
+                out.add("Microsoft - MSX")
+            }
+            p.contains("WII U") || p.contains("WIIU") || e in setOf("wua", "wux", "rpx") -> {
+                out.add("Nintendo - Wii U")
+            }
+            p.contains("VMU") || e in setOf("vmu", "vms", "dci") -> {
+                out.add("Sega - Dreamcast")
+            }
+        }
+
+        LIBRETRO_THUMBNAIL_SYSTEM_MAP[rom.platformKey]?.let { out.add(it) }
+        return out.toList()
+    }
+
     fun fetchCoverArtAsync(
         context: Context,
         rom: MobileRomItem,
@@ -1511,34 +1572,38 @@ object MobileLibraryAndCoverEngine {
 
         val appCtx = context.applicationContext
         coverExecutor.execute {
-            val libretroSys = LIBRETRO_THUMBNAIL_SYSTEM_MAP[rom.platformKey]
-            if (libretroSys == null) {
+            val libretroSystems = resolveLibretroThumbnailSystems(rom)
+            if (libretroSystems.isEmpty()) {
                 mainHandler.post { onResolved(rom, null) }
                 return@execute
             }
 
-            val encodedSys = encodeUrlPathSegment(libretroSys)
             val candidates = buildOrderedRegionalCoverCandidates(rom)
-
             var downloadedBytes: ByteArray? = null
-            for (cand in candidates) {
-                val encodedFile = encodeUrlPathSegment(cand)
-                val boxUrl = "$THUMBNAILS_SERVER/$encodedSys/Named_Boxarts/$encodedFile.png"
-                downloadedBytes = downloadBytes(boxUrl, 8 * 1024 * 1024)
-                if (downloadedBytes != null && isValidImageHeader(downloadedBytes)) break
-                downloadedBytes = null
-            }
 
-            // Fallback: fuzzy match against Libretro Named_Boxarts directory index
-            if (downloadedBytes == null) {
-                val indexList = getOrFetchBoxartDirectoryListing(libretroSys)
-                val bestMatch = findBestRegionalBoxartMatch(indexList, rom)
-                if (bestMatch != null) {
-                    val encodedFile = encodeUrlPathSegment(bestMatch)
+            for (libretroSys in libretroSystems) {
+                if (downloadedBytes != null) break
+                val encodedSys = encodeUrlPathSegment(libretroSys)
+
+                for (cand in candidates) {
+                    val encodedFile = encodeUrlPathSegment(cand)
                     val boxUrl = "$THUMBNAILS_SERVER/$encodedSys/Named_Boxarts/$encodedFile.png"
-                    val b = downloadBytes(boxUrl, 8 * 1024 * 1024)
-                    if (b != null && isValidImageHeader(b)) {
-                        downloadedBytes = b
+                    downloadedBytes = downloadBytes(boxUrl, 8 * 1024 * 1024)
+                    if (downloadedBytes != null && isValidImageHeader(downloadedBytes)) break
+                    downloadedBytes = null
+                }
+
+                // Fallback: fuzzy match against Libretro Named_Boxarts directory index
+                if (downloadedBytes == null) {
+                    val indexList = getOrFetchBoxartDirectoryListing(libretroSys)
+                    val bestMatch = findBestRegionalBoxartMatch(indexList, rom)
+                    if (bestMatch != null) {
+                        val encodedFile = encodeUrlPathSegment(bestMatch)
+                        val boxUrl = "$THUMBNAILS_SERVER/$encodedSys/Named_Boxarts/$encodedFile.png"
+                        val b = downloadBytes(boxUrl, 8 * 1024 * 1024)
+                        if (b != null && isValidImageHeader(b)) {
+                            downloadedBytes = b
+                        }
                     }
                 }
             }
@@ -1667,7 +1732,7 @@ object MobileLibraryAndCoverEngine {
                 val rawHref = m.groupValues[1]
                 if (rawHref.contains("/")) continue
                 try {
-                    val decoded = URLDecoder.decode(rawHref, "UTF-8").removeSuffix(".png")
+                    val decoded = Uri.decode(rawHref).removeSuffix(".png")
                     if (decoded.isNotBlank()) parsed.add(decoded)
                 } catch (_: Throwable) {
                 }
@@ -1721,7 +1786,7 @@ object MobileLibraryAndCoverEngine {
     }
 
     private fun encodeUrlPathSegment(segment: String): String {
-        val libretroSafe = segment.replace(Regex("[&*/:`<>?\\\\|]"), "_")
+        val libretroSafe = segment.replace(Regex("[&*/:`<>?\\\\|\"]"), "_").trim()
         return URLEncoder.encode(libretroSafe, "UTF-8").replace("+", "%20")
     }
 

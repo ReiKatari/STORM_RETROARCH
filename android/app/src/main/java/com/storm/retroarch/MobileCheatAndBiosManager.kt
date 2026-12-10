@@ -124,6 +124,9 @@ object MobileCheatAndBiosManager {
     @Volatile
     private var starterUnpackedSession = false
 
+    @Volatile
+    private var unpackedSystemRootPath: String? = null
+
     val CHEAT_PLATFORM_FOLDERS: Map<String, List<String>> = mapOf(
         "nes" to listOf("Nintendo - Nintendo Entertainment System", "nes"),
         "fds" to listOf("Nintendo - Family Computer Disk System", "fds"),
@@ -263,9 +266,60 @@ object MobileCheatAndBiosManager {
     fun initialize(context: Context) {
         val appCtx = context.applicationContext
         ioExecutor.execute {
+            unpackBundledSystemFilesIfNeeded(appCtx)
             unpackStarterCheatsIfNeeded(appCtx)
             ensureCatalogLoaded(appCtx)
         }
+    }
+
+    fun unpackBundledSystemFilesIfNeeded(context: Context): Int {
+        val appCtx = context.applicationContext
+        val targetRoot = getEffectiveSystemDir(appCtx)
+        val marker = File(targetRoot, ".bundled_system_281.ok")
+        if (unpackedSystemRootPath == targetRoot.absolutePath && marker.exists()) return 0
+
+        var extracted = 0
+        val assetManager = appCtx.assets
+
+        fun copyAssetTree(assetSubPath: String, relOutPath: String) {
+            val children = try {
+                assetManager.list(assetSubPath)
+            } catch (_: Throwable) {
+                null
+            }
+            if (children != null && children.isNotEmpty()) {
+                for (child in children) {
+                    val nextAsset = if (assetSubPath.isEmpty()) child else "$assetSubPath/$child"
+                    val nextRel = if (relOutPath.isEmpty()) child else "$relOutPath/$child"
+                    copyAssetTree(nextAsset, nextRel)
+                }
+                return
+            }
+
+            if (relOutPath.isEmpty() || relOutPath.contains("..")) return
+            val outFile = File(targetRoot, relOutPath)
+            if (outFile.exists() && outFile.length() > 0L) return
+            try {
+                assetManager.open(assetSubPath).use { rawIn ->
+                    outFile.parentFile?.mkdirs()
+                    FileOutputStream(outFile).use { out ->
+                        rawIn.copyTo(out, 32 * 1024)
+                        out.flush()
+                    }
+                    extracted++
+                }
+            } catch (_: Throwable) {
+            }
+        }
+
+        try {
+            targetRoot.mkdirs()
+            copyAssetTree("system", "")
+            marker.writeText("2.8.1", StandardCharsets.UTF_8)
+            unpackedSystemRootPath = targetRoot.absolutePath
+        } catch (_: Throwable) {
+        }
+        return extracted
     }
 
     fun unpackStarterCheatsIfNeeded(context: Context): Int {
@@ -780,13 +834,22 @@ object MobileCheatAndBiosManager {
         MobileBiosItem("sat_jp", "sega_101.bin", "sega_101.bin", "Saturn", "85ec9ca47d8f6807718151cbcca8b964", false, false, "BIOS Sega Saturn (Япония)", "Sega Saturn BIOS (Japan)"),
         MobileBiosItem("sat_us_eu", "mpr-17933.bin", "mpr-17933.bin", "Saturn", "3240872c70984b6cbfda1586cab68dbe", false, false, "BIOS Sega Saturn (США / Европа)", "Sega Saturn BIOS (USA / Europe)"),
         MobileBiosItem("sat_yaba", "saturn_bios.bin", "saturn_bios.bin", "Saturn", "af5828fdff51384f99b3c4926be27762", true, false, "Универсальный BIOS Sega Saturn (YabaSanshiro)", "Universal Sega Saturn BIOS (YabaSanshiro)"),
-        // Sega Dreamcast
+        // Sega Dreamcast & 32X
         MobileBiosItem("dc_boot", "dc_boot.bin", "dc/dc_boot.bin", "Dreamcast", "e10c53c2f8b90bab96ead2d368858623", false, false, "Системный загрузочный BIOS Dreamcast (Flycast)", "Dreamcast Boot BIOS (Flycast)"),
         MobileBiosItem("dc_flash", "dc_flash.bin", "dc/dc_flash.bin", "Dreamcast", "0a93f7940c455905bea6e392dfde92a4", true, false, "Flash NVRAM память Dreamcast", "Dreamcast Flash ROM"),
-        // Nintendo DS
+        MobileBiosItem("dc_vmu", "vmu_bios.bin", "vmu_bios.bin", "Dreamcast", "322054c6d7b7ea5fd0388eee7b636fb0", true, false, "BIOS карты памяти Sega VMU (VeMUlator)", "Sega VMU BIOS (VeMUlator)"),
+        MobileBiosItem("32x_g", "32X_G_BIOS.BIN", "32X_G_BIOS.BIN", "Sega 32X", "6a5433f6a132a2b683635819a6dcf085", true, false, "Загрузочный BIOS Sega 32X (Genesis Mode)", "Sega 32X Genesis Mode BIOS"),
+        MobileBiosItem("32x_m", "32X_M_BIOS.BIN", "32X_M_BIOS.BIN", "Sega 32X", "f88354ec482be09aeccd76a97bb75868", true, false, "Загрузочный BIOS Sega 32X (Master SH-2)", "Sega 32X Master SH-2 BIOS"),
+        MobileBiosItem("32x_s", "32X_S_BIOS.BIN", "32X_S_BIOS.BIN", "Sega 32X", "7f041b6a55cd7423a6c08a219335269e", true, false, "Загрузочный BIOS Sega 32X (Slave SH-2)", "Sega 32X Slave SH-2 BIOS"),
+        // Nintendo DS, 3DS, GameCube & Wii U
         MobileBiosItem("nds_bios7", "bios7.bin", "bios7.bin", "NDS", "df692a80a5b1bc90728bc3dfc76cd948", false, false, "ARM7 BIOS Nintendo DS (melonDS)", "Nintendo DS ARM7 BIOS (melonDS)"),
-        MobileBiosItem("nds_bios9", "bios9.bin", "bios9.bin", "NDS", "a392174eb3e572fed6447e956bde4b25", false, false, "ARM9 BIOS Nintendo DS (melonDS)", "Nintendo DS ARM9 BIOS (melonDS)"),
+        MobileBiosItem("nds_bios9", "bios9.bin", "bios9.bin", "NDS", "a392174eb3e572fed6447e01cf54f155", false, false, "ARM9 BIOS Nintendo DS (melonDS)", "Nintendo DS ARM9 BIOS (melonDS)"),
         MobileBiosItem("nds_fw", "firmware.bin", "firmware.bin", "NDS", "e45033d9b0fa6b0de071292bba7c9d13", true, false, "Прошивка меню Nintendo DS", "Nintendo DS Firmware"),
+        MobileBiosItem("3ds_aes", "aes_keys.txt", "citra/sysdata/aes_keys.txt", "3DS", "", true, false, "Ключи AES для Nintendo 3DS (Citra)", "Nintendo 3DS AES Keys (Citra)"),
+        MobileBiosItem("wiiu_keys", "keys.txt", "cemu/keys.txt", "Wii U", "", true, false, "Ключи дисков Nintendo Wii U (Cemu)", "Nintendo Wii U Title Keys (Cemu)"),
+        MobileBiosItem("gc_ipl_usa", "IPL.bin", "dolphin-emu/Sys/GC/USA/IPL.bin", "GameCube", "b17148254a5799684c7d783206504926", true, false, "GameCube IPL BIOS (USA, Dolphin)", "GameCube IPL BIOS (USA, Dolphin)"),
+        MobileBiosItem("gc_ipl_eur", "IPL.bin", "dolphin-emu/Sys/GC/EUR/IPL.bin", "GameCube", "db92574caab77a7ec99d4605fd6f2450", true, false, "GameCube IPL BIOS (EUR, Dolphin)", "GameCube IPL BIOS (EUR, Dolphin)"),
+        MobileBiosItem("gc_ipl_jap", "IPL.bin", "dolphin-emu/Sys/GC/JAP/IPL.bin", "GameCube", "fc924a7c879b661abc37cec4f018fdf3", true, false, "GameCube IPL BIOS (JAP, Dolphin)", "GameCube IPL BIOS (JAP, Dolphin)"),
         // GBA & FDS
         MobileBiosItem("gba_bios", "gba_bios.bin", "gba_bios.bin", "GBA", "a860e8c0b6d573d191e4ec7db1b1e4f6", true, false, "Официальный BIOS Game Boy Advance", "Official Game Boy Advance BIOS"),
         MobileBiosItem("fds_bios", "disksys.rom", "disksys.rom", "FDS", "ca30b50f880eb660a320674ed365ef7a", false, false, "BIOS Famicom Disk System", "Famicom Disk System BIOS"),
@@ -794,8 +857,10 @@ object MobileCheatAndBiosManager {
         MobileBiosItem("pce_syscard3", "syscard3.pce", "syscard3.pce", "PCE-CD", "38179df8f4ac870017db21ebcbf53114", false, false, "Super CD-ROM2 System Card 3.0", "Super CD-ROM2 System Card 3.0"),
         MobileBiosItem("3do_fz10", "panafz10.bin", "panafz10.bin", "3DO", "51f2f43ae2f3508a14d9f56597e2d3ce", false, false, "BIOS Panasonic FZ-10 3DO (Opera)", "Panasonic FZ-10 3DO BIOS (Opera)"),
         MobileBiosItem("3do_fz1", "panafz1.bin", "panafz1.bin", "3DO", "f47264dd47fe30f73ab3c010015c155b", true, false, "BIOS Panasonic FZ-1 3DO", "Panasonic FZ-1 3DO BIOS"),
-        // Neo Geo AES/MVS & Neo Geo CD
+        // Neo Geo AES/MVS, Neo Geo CD & Sega Arcade
         MobileBiosItem("neogeo_zip", "neogeo.zip", "neogeo.zip", "Neo Geo", "", false, false, "Архив BIOS SNK Neo Geo MVS/AES/UniBIOS", "SNK Neo Geo MVS/AES/UniBIOS Archive"),
+        MobileBiosItem("megaplay_zip", "megaplay.zip", "megaplay.zip", "Arcade", "9ca79e5f56278d6a93c68ea5d94a7f91", true, false, "Аркадный BIOS Sega Mega Play", "Sega Mega Play Arcade BIOS"),
+        MobileBiosItem("megatech_zip", "megatech.zip", "megatech.zip", "Arcade", "7781409ef6bd6aea58896dd5c385795f", true, false, "Аркадный BIOS Sega Mega-Tech", "Sega Mega-Tech Arcade BIOS"),
         MobileBiosItem("neocd_z", "neocd_z.rom", "neocd/neocd_z.rom", "Neo Geo CD", "", true, false, "BIOS Neo Geo CDZ (Top/Front/CDZ)", "Neo Geo CDZ BIOS"),
         // Amiga
         MobileBiosItem("amiga_a500", "kick34005.A500", "kick34005.A500", "Amiga", "82a21c1890cae844b3df741f2762d48d", false, false, "Kickstart v1.3 rev 34.5 (Amiga 500)", "Kickstart v1.3 rev 34.5 (Amiga 500)"),
@@ -825,6 +890,14 @@ object MobileCheatAndBiosManager {
 
     private val EXTRA_EXACT_NAME_TO_RELPATH: Map<String, String> = mapOf(
         "neogeo.zip" to "neogeo.zip",
+        "megaplay.zip" to "megaplay.zip",
+        "megatech.zip" to "megatech.zip",
+        "vmu_bios.bin" to "vmu_bios.bin",
+        "32x_g_bios.bin" to "32X_G_BIOS.BIN",
+        "32x_m_bios.bin" to "32X_M_BIOS.BIN",
+        "32x_s_bios.bin" to "32X_S_BIOS.BIN",
+        "aes_keys.txt" to "citra/sysdata/aes_keys.txt",
+        "keys.txt" to "cemu/keys.txt",
         "pgm.zip" to "pgm.zip",
         "neocd_f.rom" to "neocd/neocd_f.rom",
         "neocd_sf.rom" to "neocd/neocd_sf.rom",
@@ -859,7 +932,9 @@ object MobileCheatAndBiosManager {
                 item.copy(isPresent = present, md5Valid = present)
             } else if (target.exists() && target.isFile && target.length() > 0L) {
                 val actual = if (target.length() <= 16L * 1024L * 1024L) computeMd5Hex(target) else ""
-                val valid = item.expectedMd5.isEmpty() || actual.equals(item.expectedMd5, ignoreCase = true)
+                val valid = item.expectedMd5.isEmpty() ||
+                    actual.equals(item.expectedMd5, ignoreCase = true) ||
+                    EXTRA_BIOS_MD5_TO_RELPATH[actual.lowercase(Locale.ROOT)]?.equals(item.relativePath, ignoreCase = true) == true
                 item.copy(isPresent = true, actualMd5 = actual, md5Valid = valid)
             } else {
                 item.copy(isPresent = false, actualMd5 = "", md5Valid = false)
@@ -1593,7 +1668,7 @@ object MobileCheatAndBiosManager {
 object AutoUpdateHelper {
 
     const val GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/ReiKatari/STORM_RETROARCH/releases/latest"
-    const val DEFAULT_CURRENT_VERSION = "2.6.1"
+    const val DEFAULT_CURRENT_VERSION = "2.8.1"
 
     private val updateExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
