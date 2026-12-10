@@ -623,6 +623,14 @@ public static class BezelManager
         return list[0];
     }
 
+    public static void DisableOverlayOnly()
+    {
+        RetroArchConfigManager.Set("input_overlay_enable", "false");
+        RetroArchConfigManager.Set("input_overlay", "none");
+        SettingsManager.Current.ActiveBezelPreset = "none";
+        RetroArchConfigManager.Save();
+    }
+
     public static void ApplyBezel(BezelItem item) => ApplyBezel((BezelPresetItem)item);
 
     public static void ApplyBezel(BezelPresetItem item)
@@ -647,6 +655,9 @@ public static class BezelManager
             RetroArchConfigManager.Set("input_overlay", "none");
 
             SettingsManager.Current.ActiveMegaBezelSlangp = item.SlangpPath;
+            SettingsManager.Current.ActiveBezelPreset = "none";
+            SettingsManager.Current.Custom3dSkinEnabled = false;
+            SettingsManager.Current.ActiveConsoleSkin = "none";
             SettingsManager.Save();
             RetroArchConfigManager.Save();
 
@@ -664,6 +675,15 @@ public static class BezelManager
         if (!string.IsNullOrWhiteSpace(item.CfgPath) && File.Exists(item.CfgPath))
         {
             SettingsManager.Current.ActiveMegaBezelSlangp = "";
+            SettingsManager.Current.ActiveBezelPreset = item.Name;
+            SettingsManager.Current.Custom3dSkinEnabled = false;
+            SettingsManager.Current.ActiveConsoleSkin = "none";
+            if (ShaderManager.IsMegaBezelShaderPath(RetroArchConfigManager.GetString("video_shader", "")) ||
+                ShaderManager.IsMegaBezelShaderPath(SettingsManager.Current.ActiveShaderPreset))
+            {
+                ShaderManager.DisableShaders();
+                SettingsManager.Current.ActiveShaderPreset = "none";
+            }
             SettingsManager.Save();
 
             RetroArchConfigManager.Set("input_overlay_enable", "true");

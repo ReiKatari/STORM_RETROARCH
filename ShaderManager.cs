@@ -179,6 +179,72 @@ public static class ShaderManager
                 },
                 new ShaderPresetItem
                 {
+                    Name = "AMD FSR 3.1 (Native AA 100%)",
+                    Category = "3. Сглаживание и апскейл",
+                    CategoryKey = "UPSCALE",
+                    Description = "Нативное сглаживание AMD FSR 3.1 (100% разрешение) с Reactive Mask и нейтральным RCAS.",
+                    RelativePath = "shaders/fsr31-native-aa.slangp",
+                    PassesCount = 2,
+                    IconPathData = "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
+                    IconColor = "#22D3EE"
+                },
+                new ShaderPresetItem
+                {
+                    Name = "AMD FSR 3.1 (Super Quality 80%)",
+                    Category = "3. Сглаживание и апскейл",
+                    CategoryKey = "UPSCALE",
+                    Description = "Временное масштабирование AMD FSR 3.1 с Reactive Mask (80%, по умолчанию) и нейтральным RCAS.",
+                    RelativePath = "shaders/fsr31-super-quality.slangp",
+                    PassesCount = 2,
+                    IconPathData = "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
+                    IconColor = "#22D3EE"
+                },
+                new ShaderPresetItem
+                {
+                    Name = "AMD FSR 3.1 (Quality 67%)",
+                    Category = "3. Сглаживание и апскейл",
+                    CategoryKey = "UPSCALE",
+                    Description = "Качественный апскейл AMD FSR 3.1 (67% входного масштаба) с четкой реконструкцией граней.",
+                    RelativePath = "shaders/fsr31-quality.slangp",
+                    PassesCount = 2,
+                    IconPathData = "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
+                    IconColor = "#22D3EE"
+                },
+                new ShaderPresetItem
+                {
+                    Name = "AMD FSR 3.1 (Balanced 59%)",
+                    Category = "3. Сглаживание и апскейл",
+                    CategoryKey = "UPSCALE",
+                    Description = "Сбалансированный апскейл AMD FSR 3.1 (59% масштаба) для оптимального FPS и четкости.",
+                    RelativePath = "shaders/fsr31-balanced.slangp",
+                    PassesCount = 2,
+                    IconPathData = "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
+                    IconColor = "#22D3EE"
+                },
+                new ShaderPresetItem
+                {
+                    Name = "AMD FSR 3.1 (Performance 50%)",
+                    Category = "3. Сглаживание и апскейл",
+                    CategoryKey = "UPSCALE",
+                    Description = "Производительный апскейл AMD FSR 3.1 (50% масштаба) для тяжелых 3D-систем.",
+                    RelativePath = "shaders/fsr31-performance.slangp",
+                    PassesCount = 2,
+                    IconPathData = "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
+                    IconColor = "#22D3EE"
+                },
+                new ShaderPresetItem
+                {
+                    Name = "AMD FSR 3.1 (Ultra Performance 33%)",
+                    Category = "3. Сглаживание и апскейл",
+                    CategoryKey = "UPSCALE",
+                    Description = "Максимальная производительность AMD FSR 3.1 (33% масштаба) с временной стабилизацией.",
+                    RelativePath = "shaders/fsr31-ultra-performance.slangp",
+                    PassesCount = 2,
+                    IconPathData = "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
+                    IconColor = "#22D3EE"
+                },
+                new ShaderPresetItem
+                {
                     Name = "xBRZ 4x (HQ Upscale)",
                     Category = "3. Сглаживание и апскейл",
                     CategoryKey = "UPSCALE",
@@ -379,6 +445,27 @@ public static class ShaderManager
         }
     }
 
+
+    public static int ResolveFsr31Tier(string? nameOrPath)
+    {
+        if (string.IsNullOrWhiteSpace(nameOrPath)) return 1;
+        string s = nameOrPath.ToLowerInvariant();
+        if (s.Contains("native")) return 0;
+        if (s.Contains("ultra")) return 5;
+        if (s.Contains("super")) return 1;
+        if (s.Contains("quality")) return 2;
+        if (s.Contains("balanced")) return 3;
+        if (s.Contains("perf")) return 4;
+        return 1;
+    }
+
+    public static bool IsMegaBezelShaderPath(string? pathOrName)
+    {
+        if (string.IsNullOrWhiteSpace(pathOrName)) return false;
+        string s = pathOrName.ToLowerInvariant();
+        return s.Contains("mega_bezel") || s.Contains("megabezel") || s.Contains("duimon");
+    }
+
     public static void ApplyShader(ShaderItem item) => ApplyShader((ShaderPresetItem)item);
 
     private static void RefreshActiveState()
@@ -418,6 +505,19 @@ public static class ShaderManager
             ? Path.Combine(CoreManager.AppDir, item.RelativePath)
             : Path.Combine(CoreManager.AppDir, item.RelativePath);
         RetroArchConfigManager.SetString("video_shader_dir", fullPath);
+        if (IsMegaBezelShaderPath(item.RelativePath) || IsMegaBezelShaderPath(item.Name))
+        {
+            BezelManager.DisableOverlayOnly();
+            SettingsManager.Current.ActiveMegaBezelSlangp = fullPath;
+            SettingsManager.Current.Custom3dSkinEnabled = false;
+            SettingsManager.Current.ActiveConsoleSkin = "none";
+            SettingsManager.Save();
+        }
+        else if (item.RelativePath.Contains("fsr31", StringComparison.OrdinalIgnoreCase) || item.Name.Contains("FSR", StringComparison.OrdinalIgnoreCase))
+        {
+            SettingsManager.Current.Fsr31QualityTier = ResolveFsr31Tier(item.RelativePath + " " + item.Name);
+            SettingsManager.Save();
+        }
         RetroArchConfigManager.Save();
 
         foreach (var s in _cachedShaders)

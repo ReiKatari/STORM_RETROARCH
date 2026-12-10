@@ -1904,6 +1904,12 @@
 
     const shaders = [
       { id: "none", mode: 0, cat: "all", title: isRu() ? "Без фильтра" : "Raw Pixels", sub: "Pixel-Perfect 1:1" },
+      { id: "fsr31-native-aa", mode: 10, cat: "upscale", title: "AMD FSR 3.1 (Native AA 100%)", sub: "100% Native + Reactive Mask + RCAS" },
+      { id: "fsr31", mode: 8, cat: "upscale", title: "AMD FSR 3.1 (Super Quality 80%)", sub: "80% Default + Reactive Mask + RCAS" },
+      { id: "fsr31-quality", mode: 11, cat: "upscale", title: "AMD FSR 3.1 (Quality 67%)", sub: "67% Scale + Temporal + RCAS" },
+      { id: "fsr31-balanced", mode: 12, cat: "upscale", title: "AMD FSR 3.1 (Balanced 59%)", sub: "59% Scale + Temporal + RCAS" },
+      { id: "fsr31-performance", mode: 13, cat: "upscale", title: "AMD FSR 3.1 (Performance 50%)", sub: "50% Scale + Temporal + RCAS" },
+      { id: "fsr31-ultra-performance", mode: 14, cat: "upscale", title: "AMD FSR 3.1 (Ultra Performance 33%)", sub: "33% Scale + Temporal + RCAS" },
       { id: "scanlines", mode: 1, cat: "crt", title: "Scanlines (Тонкие)", sub: "Subtle -18% Beam" },
       { id: "crt_royale", mode: 2, cat: "crt", title: "CRT Royale", sub: "Phosphor Triad RGB" },
       { id: "crt_geom", mode: 3, cat: "crt", title: "CRT Geom", sub: "Curvature & Vignette" },

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">STORM RETROARCH</string>
+    <string name="app_subtitle">多系统 Libretro 工作室</string>
+    <string name="update_available">发现可用更新</string>
+    <string name="update_check_now">检查更新</string>
+    <string name="update_downloading">正在下载更新</string>
+    <string name="update_installed">更新安装成功</string>
+</resources>

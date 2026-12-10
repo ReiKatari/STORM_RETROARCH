@@ -135,6 +135,10 @@ public class UserSettings
     public bool AutoDownloadMissingCoreOnLaunch { get; set; } = true;
     public bool UniversalBezelForAllCores { get; set; } = true;
     public string ActiveMegaBezelSlangp { get; set; } = "";
+    public int Fsr31QualityTier { get; set; } = 1; // 0=Native AA 100%, 1=Super Quality 80% (default), 2=Quality 67%, 3=Balanced 59%, 4=Performance 50%, 5=Ultra Performance 33%
+    public string ActiveBezelPreset { get; set; } = "none";
+    public bool Custom3dSkinEnabled { get; set; } = false;
+    public string ActiveConsoleSkin { get; set; } = "none";
 
     // 2.7.5 Universal Hardware Autoconfig, Multi-Player Port Routing and Hotkey Chords
     public Dictionary<int, string> PortDeviceAssignments { get; set; } = new() { [0] = "auto" };

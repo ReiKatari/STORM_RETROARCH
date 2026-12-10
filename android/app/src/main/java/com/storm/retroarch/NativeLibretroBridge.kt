@@ -39,7 +39,7 @@ object NativeLibretroBridge {
     const val RETRO_DEVICE_ID_ANALOG_X = 0
     const val RETRO_DEVICE_ID_ANALOG_Y = 1
 
-    // Shader Modes (0-7 Full Parity)
+    // Shader Modes (0-8 Full Parity)
     const val SHADER_NONE = 0
     const val SHADER_SCANLINES_SUBTLE = 1
     const val SHADER_CRT_ROYALE = 2
@@ -48,10 +48,64 @@ object NativeLibretroBridge {
     const val SHADER_LCD_GRID = 5
     const val SHADER_SMOOTH_SOFT = 6
     const val SHADER_VHS_NTSC = 7
+    // AMD FSR 3.1 6 Quality Tiers (0=Native AA 100% .. 5=Ultra Performance 33%, default 1=Super Quality 80%)
+    const val FSR31_TIER_NATIVE_AA = 0
+    const val FSR31_TIER_SUPER_QUALITY = 1
+    const val FSR31_TIER_QUALITY = 2
+    const val FSR31_TIER_BALANCED = 3
+    const val FSR31_TIER_PERFORMANCE = 4
+    const val FSR31_TIER_ULTRA_PERFORMANCE = 5
+
+    const val SHADER_FSR31_NATIVE_AA = 10
+    const val SHADER_FSR31_SUPER_QUALITY = 8
+    const val SHADER_FSR31_QUALITY = 11
+    const val SHADER_FSR31_BALANCED = 12
+    const val SHADER_FSR31_PERFORMANCE = 13
+    const val SHADER_FSR31_ULTRA_PERFORMANCE = 14
+
     // Backwards compatibility aliases
     const val SHADER_PIXEL_PERFECT = 0
     const val SHADER_BILINEAR_SMOOTH = 6
     const val SHADER_CRT_SCANLINES = 1
+    const val SHADER_FSR31 = 8
+
+    data class Fsr31TierSpec(
+        val tier: Int,
+        val modeId: Int,
+        val presetKey: String,
+        val displayName: String,
+        val scalePercent: Int,
+    )
+
+    val FSR31_TIERS = listOf(
+        Fsr31TierSpec(FSR31_TIER_NATIVE_AA, SHADER_FSR31_NATIVE_AA, "fsr31-native-aa", "AMD FSR 3.1 (Native AA 100%)", 100),
+        Fsr31TierSpec(FSR31_TIER_SUPER_QUALITY, SHADER_FSR31_SUPER_QUALITY, "fsr31-super-quality", "AMD FSR 3.1 (Super Quality 80%)", 80),
+        Fsr31TierSpec(FSR31_TIER_QUALITY, SHADER_FSR31_QUALITY, "fsr31-quality", "AMD FSR 3.1 (Quality 67%)", 67),
+        Fsr31TierSpec(FSR31_TIER_BALANCED, SHADER_FSR31_BALANCED, "fsr31-balanced", "AMD FSR 3.1 (Balanced 59%)", 59),
+        Fsr31TierSpec(FSR31_TIER_PERFORMANCE, SHADER_FSR31_PERFORMANCE, "fsr31-performance", "AMD FSR 3.1 (Performance 50%)", 50),
+        Fsr31TierSpec(FSR31_TIER_ULTRA_PERFORMANCE, SHADER_FSR31_ULTRA_PERFORMANCE, "fsr31-ultra-performance", "AMD FSR 3.1 (Ultra Performance 33%)", 33),
+    )
+
+    fun isFsr31Mode(mode: Int): Boolean = FSR31_TIERS.any { it.modeId == mode }
+
+    fun fsr31TierForMode(mode: Int): Int =
+        FSR31_TIERS.firstOrNull { it.modeId == mode }?.tier ?: FSR31_TIER_SUPER_QUALITY
+
+    fun fsr31SpecForMode(mode: Int): Fsr31TierSpec =
+        FSR31_TIERS.firstOrNull { it.modeId == mode } ?: FSR31_TIERS[FSR31_TIER_SUPER_QUALITY]
+
+    fun resolveFsr31Mode(raw: String?): Int {
+        val s = raw?.trim()?.lowercase() ?: return SHADER_FSR31_SUPER_QUALITY
+        return when {
+            s.contains("native") -> SHADER_FSR31_NATIVE_AA
+            s.contains("ultra") -> SHADER_FSR31_ULTRA_PERFORMANCE
+            s.contains("super") -> SHADER_FSR31_SUPER_QUALITY
+            s.contains("quality") -> SHADER_FSR31_QUALITY
+            s.contains("balanced") -> SHADER_FSR31_BALANCED
+            s.contains("perf") -> SHADER_FSR31_PERFORMANCE
+            else -> SHADER_FSR31_SUPER_QUALITY
+        }
+    }
 
     // Aspect Ratio Modes
     const val ASPECT_CORE_FIT = 0

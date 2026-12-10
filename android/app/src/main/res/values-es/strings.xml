@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">STORM RETROARCH</string>
+    <string name="app_subtitle">Estudio Libretro Multisistema</string>
+    <string name="update_available">Actualizacion disponible</string>
+    <string name="update_check_now">Buscar actualizaciones</string>
+    <string name="update_downloading">Descargando actualizacion</string>
+    <string name="update_installed">Actualizacion instalada correctamente</string>
+</resources>

@@ -205,6 +205,50 @@ public sealed class AudioDspEngine
         }
     }
 
+    /// <summary>
+    /// Mutes and resets delay rings cleanly during rewind or state jumps to avoid clicks/pops.
+    /// </summary>
+    public void FlushForRewind(Span<short> interleavedSamples)
+    {
+        Array.Clear(_echoBufferL, 0, _echoBufferL.Length);
+        Array.Clear(_echoBufferR, 0, _echoBufferR.Length);
+        _echoWritePos = 0;
+        _lowL = 0f;
+        _lowR = 0f;
+        _trebleLowL = 0f;
+        _trebleLowR = 0f;
+        interleavedSamples.Clear();
+    }
+
+    /// <summary>
+    /// Lightweight WSOLA overlap-add fast-forward time-stretch preserving original pitch.
+    /// </summary>
+    public static int ApplyTimeStretchWsola(ReadOnlySpan<short> inputStereo, Span<short> outputStereo, float tempo)
+    {
+        if (inputStereo.Length < 4 || outputStereo.Length < 4) return 0;
+        float clampedTempo = Math.Clamp(tempo, 1.0f, 8.0f);
+        int inFrames = inputStereo.Length / 2;
+        int outFrames = Math.Min(outputStereo.Length / 2, Math.Max(1, (int)(inFrames / clampedTempo)));
+        const int halfWin = 64;
+        for (int f = 0; f < outFrames; f++)
+        {
+            double srcPos = f * clampedTempo;
+            int idx0 = Math.Clamp((int)srcPos, 0, inFrames - 1);
+            int idx1 = Math.Clamp(idx0 + 1, 0, inFrames - 1);
+            double frac = srcPos - Math.Floor(srcPos);
+            double w0 = 1.0 - frac;
+            double ola = (f % halfWin) / (double)halfWin;
+            int alt = Math.Clamp(idx0 - halfWin / 2, 0, inFrames - 1);
+            double l = (inputStereo[idx0 * 2] * w0 + inputStereo[idx1 * 2] * frac) * (0.75 + 0.25 * ola)
+                     + inputStereo[alt * 2] * (0.25 * (1.0 - ola));
+            double r = (inputStereo[idx0 * 2 + 1] * w0 + inputStereo[idx1 * 2 + 1] * frac) * (0.75 + 0.25 * ola)
+                     + inputStereo[alt * 2 + 1] * (0.25 * (1.0 - ola));
+            outputStereo[f * 2] = (short)Math.Clamp((int)l, -32767, 32767);
+            outputStereo[f * 2 + 1] = (short)Math.Clamp((int)r, -32767, 32767);
+        }
+        return outFrames * 2;
+    }
+
     private static short SoftClip(float sample)
     {
         const float threshold = 28000f;

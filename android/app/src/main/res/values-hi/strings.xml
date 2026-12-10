@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">STORM RETROARCH</string>
+    <string name="app_subtitle">मल्टी-सिस्टम Libretro स्टूडियो</string>
+    <string name="update_available">अपडेट उपलब्ध है</string>
+    <string name="update_check_now">अपडेट जांचें</string>
+    <string name="update_downloading">अपडेट डाउनलोड हो रहा है</string>
+    <string name="update_installed">अपडेट सफलतापूर्वक इंस्टॉल हुआ</string>
+</resources>

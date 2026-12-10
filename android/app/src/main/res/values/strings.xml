@@ -2,4 +2,8 @@
 <resources>
     <string name="app_name">STORM RETROARCH</string>
     <string name="app_subtitle">Multi-System Libretro Studio</string>
+    <string name="update_available">Update Available</string>
+    <string name="update_check_now">Check for Updates</string>
+    <string name="update_downloading">Downloading Update</string>
+    <string name="update_installed">Update installed successfully</string>
 </resources>

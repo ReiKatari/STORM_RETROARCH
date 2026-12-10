@@ -88,6 +88,12 @@ public partial class MainWindow
             CmbHudShaderPreset.Items.Add(new ComboBoxItem { Content = "xBRZ 4x", Tag = "xbrz-4x" });
             CmbHudShaderPreset.Items.Add(new ComboBoxItem { Content = "VHS / NTSC", Tag = "vhs-ntsc" });
             CmbHudShaderPreset.Items.Add(new ComboBoxItem { Content = "Scanlines Subtle", Tag = "scanlines-subtle" });
+            CmbHudShaderPreset.Items.Add(new ComboBoxItem { Content = "AMD FSR 3.1 (Native AA 100%)", Tag = "fsr31-native-aa" });
+            CmbHudShaderPreset.Items.Add(new ComboBoxItem { Content = "AMD FSR 3.1 (Super Quality 80%)", Tag = "fsr31-super-quality" });
+            CmbHudShaderPreset.Items.Add(new ComboBoxItem { Content = "AMD FSR 3.1 (Quality 67%)", Tag = "fsr31-quality" });
+            CmbHudShaderPreset.Items.Add(new ComboBoxItem { Content = "AMD FSR 3.1 (Balanced 59%)", Tag = "fsr31-balanced" });
+            CmbHudShaderPreset.Items.Add(new ComboBoxItem { Content = "AMD FSR 3.1 (Performance 50%)", Tag = "fsr31-performance" });
+            CmbHudShaderPreset.Items.Add(new ComboBoxItem { Content = "AMD FSR 3.1 (Ultra Performance 33%)", Tag = "fsr31-ultra-performance" });
             CmbHudShaderPreset.SelectedIndex = 0;
             CmbHudShaderPreset.SelectionChanged += CmbHudShaderPreset_SelectionChanged;
         }
@@ -231,7 +237,17 @@ public partial class MainWindow
         }
         else
         {
-            NativeLibretroHost.Current.ApplyShaderStudioPreset(canon);
+            if (canon.StartsWith("fsr31", StringComparison.Ordinal))
+            {
+                SettingsManager.Current.Fsr31QualityTier = ShaderManager.ResolveFsr31Tier(canon);
+                SettingsManager.Current.ActiveShaderPreset = displayName;
+                SettingsManager.Save();
+                NativeLibretroHost.Current.ShaderFilterMode = 2;
+            }
+            else
+            {
+                NativeLibretroHost.Current.ApplyShaderStudioPreset(canon);
+            }
             ShowOsdToast($"Видеофильтр: {displayName}");
         }
 
@@ -279,6 +295,9 @@ public partial class MainWindow
         }
         else
         {
+            EnforceBezelSkinMegaBezelInterlock(activatingOverlayBezel: true, activatingMegaBezel: false, activatingCustom3dSkin: false);
+            SettingsManager.Current.ActiveBezelPreset = canon;
+            SettingsManager.Save();
             var bmp = LiveVisualEffectsEngine.RenderBezelFrameBitmap(canon, 1920, 1080, false);
             if (ImgGameBezelOverlay != null)
             {

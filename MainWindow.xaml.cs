@@ -4651,10 +4651,20 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         string n = item.Name.ToLowerInvariant();
-        if (n.Contains("crt") || n.Contains("scanline")) NativeLibretroHost.Current.ShaderFilterMode = 1;
+        if (n.Contains("fsr"))
+        {
+            NativeLibretroHost.Current.ShaderFilterMode = 2;
+            SettingsManager.Current.Fsr31QualityTier = ShaderManager.ResolveFsr31Tier(item.RelativePath + " " + item.Name);
+        }
+        else if (n.Contains("crt") || n.Contains("scanline")) NativeLibretroHost.Current.ShaderFilterMode = 1;
         else if (n.Contains("lcd") || n.Contains("handheld") || n.Contains("gb")) NativeLibretroHost.Current.ShaderFilterMode = 3;
         else if (n.Contains("xbr") || n.Contains("smooth") || n.Contains("aa") || n.Contains("scale")) NativeLibretroHost.Current.ShaderFilterMode = 2;
         else NativeLibretroHost.Current.ShaderFilterMode = 1;
+
+        if (ShaderManager.IsMegaBezelShaderPath(item.RelativePath) || ShaderManager.IsMegaBezelShaderPath(item.Name))
+        {
+            EnforceBezelSkinMegaBezelInterlock(activatingOverlayBezel: false, activatingMegaBezel: true, activatingCustom3dSkin: false);
+        }
 
         SettingsManager.Current.ActiveShaderPreset = item.Name;
         SettingsManager.Save();
@@ -5422,8 +5432,76 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         catch { }
     }
 
+    public void EnforceBezelSkinMegaBezelInterlock(bool activatingOverlayBezel, bool activatingMegaBezel, bool activatingCustom3dSkin)
+    {
+        if (activatingOverlayBezel)
+        {
+            SettingsManager.Current.ActiveMegaBezelSlangp = "";
+            SettingsManager.Current.Custom3dSkinEnabled = false;
+            SettingsManager.Current.ActiveConsoleSkin = "none";
+            if (ShaderManager.IsMegaBezelShaderPath(SettingsManager.Current.ActiveShaderPreset))
+            {
+                ShaderManager.DisableShaders();
+                SettingsManager.Current.ActiveShaderPreset = "none";
+            }
+        }
+        else if (activatingMegaBezel || activatingCustom3dSkin)
+        {
+            BezelManager.DisableOverlayOnly();
+            SettingsManager.Current.ActiveBezelPreset = "none";
+            if (ImgGameBezelOverlay != null)
+            {
+                ImgGameBezelOverlay.Source = null;
+                ImgGameBezelOverlay.Visibility = Visibility.Collapsed;
+            }
+            if (ImgGameViewport != null)
+            {
+                ImgGameViewport.Margin = new Thickness(0);
+            }
+            if (CmbHudBezelPreset != null && CmbHudBezelPreset.Items.Count > 0)
+            {
+                CmbHudBezelPreset.SelectedIndex = 0;
+            }
+            if (activatingCustom3dSkin)
+            {
+                SettingsManager.Current.ActiveMegaBezelSlangp = "";
+                if (ShaderManager.IsMegaBezelShaderPath(SettingsManager.Current.ActiveShaderPreset))
+                {
+                    ShaderManager.DisableShaders();
+                    SettingsManager.Current.ActiveShaderPreset = "none";
+                }
+            }
+            else if (activatingMegaBezel)
+            {
+                SettingsManager.Current.Custom3dSkinEnabled = false;
+                SettingsManager.Current.ActiveConsoleSkin = "none";
+            }
+        }
+        SettingsManager.Save();
+    }
+
+    public void ApplyCustom3dSkinWithInterlock(string? skinId)
+    {
+        string clean = string.IsNullOrWhiteSpace(skinId) ? "none" : skinId.Trim();
+        bool enable = !clean.Equals("none", StringComparison.OrdinalIgnoreCase);
+        if (enable)
+        {
+            EnforceBezelSkinMegaBezelInterlock(activatingOverlayBezel: false, activatingMegaBezel: false, activatingCustom3dSkin: true);
+        }
+        SettingsManager.Current.Custom3dSkinEnabled = enable;
+        SettingsManager.Current.ActiveConsoleSkin = clean;
+        SettingsManager.Save();
+    }
+
     private void ApplyActiveBezelToViewport()
     {
+        if (SettingsManager.Current.Custom3dSkinEnabled || !string.IsNullOrWhiteSpace(SettingsManager.Current.ActiveMegaBezelSlangp))
+        {
+            ImgGameBezelOverlay.Source = null;
+            ImgGameBezelOverlay.Visibility = Visibility.Collapsed;
+            UpdateViewportStageLayout();
+            return;
+        }
         var active = BezelManager.GetActiveBezel();
         if (active != null && !string.IsNullOrEmpty(active.ImagePath) && File.Exists(active.ImagePath))
         {
@@ -5767,6 +5845,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             ShowOsdToast("Выберите рамку в списке ниже для просмотра и применения");
             return;
         }
+        EnforceBezelSkinMegaBezelInterlock(
+            activatingOverlayBezel: string.IsNullOrEmpty(_previewedBezelPreset.SlangpPath),
+            activatingMegaBezel: !string.IsNullOrEmpty(_previewedBezelPreset.SlangpPath),
+            activatingCustom3dSkin: false);
         BezelManager.ApplyBezel(_previewedBezelPreset);
         foreach (var b in _allBezels) b.IsActive = (b == _previewedBezelPreset);
         ApplyActiveBezelToViewport();
@@ -5779,6 +5861,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         e.Handled = true;
 
         PreviewBezelPresetItem(item);
+        EnforceBezelSkinMegaBezelInterlock(
+            activatingOverlayBezel: string.IsNullOrEmpty(item.SlangpPath),
+            activatingMegaBezel: !string.IsNullOrEmpty(item.SlangpPath),
+            activatingCustom3dSkin: false);
         BezelManager.ApplyBezel(item);
         foreach (var b in _allBezels) b.IsActive = (b == item);
         ApplyActiveBezelToViewport();

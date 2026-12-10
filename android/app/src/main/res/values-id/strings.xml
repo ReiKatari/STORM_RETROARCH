@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">STORM RETROARCH</string>
+    <string name="app_subtitle">Studio Libretro Multisistem</string>
+    <string name="update_available">Pembaruan tersedia</string>
+    <string name="update_check_now">Periksa pembaruan</string>
+    <string name="update_downloading">Mengunduh pembaruan</string>
+    <string name="update_installed">Pembaruan berhasil dipasang</string>
+</resources>

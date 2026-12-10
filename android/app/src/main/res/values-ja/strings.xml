@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">STORM RETROARCH</string>
+    <string name="app_subtitle">マルチシステム Libretro スタジオ</string>
+    <string name="update_available">利用可能なアップデート</string>
+    <string name="update_check_now">アップデートを確認</string>
+    <string name="update_downloading">アップデートをダウンロード中</string>
+    <string name="update_installed">アップデートをインストールしました</string>
+</resources>

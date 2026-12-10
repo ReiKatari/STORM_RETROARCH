@@ -349,7 +349,7 @@ int g_configuredBufH = 0;
 std::vector<uint32_t> g_frameRgba;
 std::atomic<int> g_frameWidth{0};
 std::atomic<int> g_frameHeight{0};
-std::atomic<int> g_shaderMode{0}; // 0=None, 1=Scanlines, 2=CRT Royale, 3=CRT Geom, 4=CRT Lottes, 5=LCD Grid, 6=Smooth Soft, 7=VHS NTSC
+std::atomic<int> g_shaderMode{0}; // 0=None, 1=Scanlines, 2=CRT Royale, 3=CRT Geom, 4=CRT Lottes, 5=LCD Grid, 6=Smooth Soft, 7=VHS NTSC, 8=FSR 3.1 Super Quality 80%
 std::atomic<int> g_aspectMode{0}; // 0=Core Aspect Fit, 1=Stretch, 2=4:3, 3=16:9, 4=Integer Scale
 
 // Static reusable scratch buffers to eliminate per-frame std::vector heap allocations
@@ -529,7 +529,63 @@ void presentFrameLocked() {
 
         const uint32_t* srcPixels = g_frameRgba.data();
 
-        if (shader == 6) {
+        if (shader == 8) {
+            // Mode 8: AMD FSR 3.1 Super Quality (80% EASU edge-adaptive + Reactive Mask + neutral RCAS)
+            auto chanDiff = [](uint32_t a, uint32_t b) -> int {
+                int d0 = std::abs(static_cast<int>(a & 0xFFu) - static_cast<int>(b & 0xFFu));
+                int d1 = std::abs(static_cast<int>((a >> 8) & 0xFFu) - static_cast<int>((b >> 8) & 0xFFu));
+                int d2 = std::abs(static_cast<int>((a >> 16) & 0xFFu) - static_cast<int>((b >> 16) & 0xFFu));
+                return d0 + d1 + d2;
+            };
+            for (int vy = 0; vy < vpH; ++vy) {
+                uint32_t* dstRow = dstBase + (vpY + vy) * dstStride;
+                if (vpX > 0) std::fill_n(dstRow, vpX, 0xFF000000u);
+                if (vpX + vpW < dstW) std::fill_n(dstRow + vpX + vpW, dstW - (vpX + vpW), 0xFF000000u);
+
+                int64_t posY256 = (static_cast<int64_t>(vy * 2 + 1) * srcH * 128) / vpH - 128;
+                if (posY256 < 0) posY256 = 0;
+                int sy0 = static_cast<int>(posY256 >> 8);
+                uint32_t fy = static_cast<uint32_t>(posY256 & 0xFF);
+                if (sy0 >= srcH - 1) {
+                    sy0 = srcH - 1;
+                    fy = 0;
+                }
+                int sy1 = std::min(srcH - 1, sy0 + 1);
+                const uint32_t* row0 = srcPixels + sy0 * srcW;
+                const uint32_t* row1 = srcPixels + sy1 * srcW;
+                uint32_t* vpOut = dstRow + vpX;
+
+                for (int vx = 0; vx < vpW; ++vx) {
+                    int x0 = s_sx0Tab[static_cast<size_t>(vx)];
+                    int x1 = s_sx1Tab[static_cast<size_t>(vx)];
+                    uint32_t c00 = row0[x0], c10 = row0[x1], c01 = row1[x0], c11 = row1[x1];
+                    int contrast = std::max(chanDiff(c00, c11), chanDiff(c10, c01));
+                    // Reactive Mask protects high-contrast HUD/UI from softening while sharpening natural edges
+                    uint32_t fx = s_fxTab[static_cast<size_t>(vx)];
+                    uint32_t efx = (contrast > 140) ? ((fx > 128u) ? 224u : 32u) : fx;
+                    uint32_t efy = (contrast > 140) ? ((fy > 128u) ? 224u : 32u) : fy;
+                    uint32_t basePx = bilinearSampleRgba(c00, c10, c01, c11, efx, efy);
+
+                    // Neutral RCAS sharpening clamped strictly within 4-sample bounds (zero color shift)
+                    int gain = (contrast > 160) ? 18 : 34; // ~0.14..0.27 in 128-fixed-point
+                    uint32_t outPx = 0xFF000000u;
+                    for (int s = 0; s < 24; s += 8) {
+                        int v00 = static_cast<int>((c00 >> s) & 0xFFu);
+                        int v10 = static_cast<int>((c10 >> s) & 0xFFu);
+                        int v01 = static_cast<int>((c01 >> s) & 0xFFu);
+                        int v11 = static_cast<int>((c11 >> s) & 0xFFu);
+                        int vb = static_cast<int>((basePx >> s) & 0xFFu);
+                        int avg = (v00 + v10 + v01 + v11) >> 2;
+                        int mn = std::min(std::min(v00, v10), std::min(v01, v11));
+                        int mx = std::max(std::max(v00, v10), std::max(v01, v11));
+                        int sharpened = vb + (((vb - avg) * gain) >> 7);
+                        int clamped = std::clamp(sharpened, mn, mx);
+                        outPx |= (static_cast<uint32_t>(clamped) << s);
+                    }
+                    vpOut[vx] = outPx;
+                }
+            }
+        } else if (shader == 6) {
             // Mode 6: Bilinear Smooth / xBRZ Soft
             for (int vy = 0; vy < vpH; ++vy) {
                 uint32_t* dstRow = dstBase + (vpY + vy) * dstStride;

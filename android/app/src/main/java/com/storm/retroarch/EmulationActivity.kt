@@ -399,33 +399,83 @@ class EmulationActivity : Activity() {
         val raw = up.all["shaderPreset"]
         if (raw != null) {
             when (raw) {
-                is Number -> return raw.toInt().coerceIn(0, 3)
+                is Number -> {
+                    val m = raw.toInt()
+                    return if (NativeLibretroBridge.isFsr31Mode(m)) m else m.coerceIn(0, 14)
+                }
                 is String -> {
                     val s = raw.trim().lowercase(Locale.ROOT)
                     return when {
+                        s.contains("fsr") -> NativeLibretroBridge.resolveFsr31Mode(s)
+                        s.contains("royale") -> NativeLibretroBridge.SHADER_CRT_ROYALE
+                        s.contains("geom") -> NativeLibretroBridge.SHADER_CRT_GEOM
+                        s.contains("lottes") -> NativeLibretroBridge.SHADER_CRT_LOTTES
                         s.contains("crt") || s.contains("scanline") -> NativeLibretroBridge.SHADER_CRT_SCANLINES
                         s.contains("lcd") || s.contains("grid") -> NativeLibretroBridge.SHADER_LCD_GRID
-                        s.contains("bilinear") || s.contains("smooth") -> NativeLibretroBridge.SHADER_BILINEAR_SMOOTH
+                        s.contains("vhs") || s.contains("ntsc") -> NativeLibretroBridge.SHADER_VHS_NTSC
+                        s.contains("bilinear") || s.contains("smooth") || s.contains("xbr") -> NativeLibretroBridge.SHADER_BILINEAR_SMOOTH
                         s == "1" -> NativeLibretroBridge.SHADER_BILINEAR_SMOOTH
                         s == "2" -> NativeLibretroBridge.SHADER_CRT_SCANLINES
                         s == "3" -> NativeLibretroBridge.SHADER_LCD_GRID
+                        s == "8" -> NativeLibretroBridge.SHADER_FSR31_SUPER_QUALITY
                         else -> NativeLibretroBridge.SHADER_PIXEL_PERFECT
                     }
                 }
             }
         }
-        return legacyPrefs().getInt("shader_mode", NativeLibretroBridge.SHADER_PIXEL_PERFECT).coerceIn(0, 3)
+        return legacyPrefs().getInt("shader_mode", NativeLibretroBridge.SHADER_PIXEL_PERFECT).coerceIn(0, 14)
     }
 
     private fun persistShaderMode(mode: Int) {
-        val name = when (mode) {
-            NativeLibretroBridge.SHADER_BILINEAR_SMOOTH -> "Bilinear"
-            NativeLibretroBridge.SHADER_CRT_SCANLINES -> "CRT Scanlines"
-            NativeLibretroBridge.SHADER_LCD_GRID -> "LCD Grid"
+        val name = when {
+            NativeLibretroBridge.isFsr31Mode(mode) -> NativeLibretroBridge.fsr31SpecForMode(mode).displayName
+            mode == NativeLibretroBridge.SHADER_BILINEAR_SMOOTH -> "Bilinear"
+            mode == NativeLibretroBridge.SHADER_CRT_ROYALE -> "CRT Royale"
+            mode == NativeLibretroBridge.SHADER_CRT_GEOM -> "CRT Geom"
+            mode == NativeLibretroBridge.SHADER_CRT_LOTTES -> "CRT Lottes"
+            mode == NativeLibretroBridge.SHADER_CRT_SCANLINES -> "CRT Scanlines"
+            mode == NativeLibretroBridge.SHADER_LCD_GRID -> "LCD Grid"
+            mode == NativeLibretroBridge.SHADER_VHS_NTSC -> "VHS / NTSC"
             else -> "Pixel-Perfect"
         }
-        unifiedPrefs().edit().putString("shaderPreset", name).apply()
+        val edit = unifiedPrefs().edit().putString("shaderPreset", name)
+        if (NativeLibretroBridge.isFsr31Mode(mode)) {
+            edit.putInt("fsr31QualityTier", NativeLibretroBridge.fsr31TierForMode(mode))
+        }
+        edit.apply()
         legacyPrefs().edit().putInt("shader_mode", mode).apply()
+    }
+
+    private fun applyShaderModeSafe(mode: Int) {
+        if (!NativeLibretroBridge.isLibraryLoaded) return
+        val nativeMode = if (NativeLibretroBridge.isFsr31Mode(mode)) NativeLibretroBridge.SHADER_FSR31_SUPER_QUALITY else mode
+        NativeLibretroBridge.nativeSetShaderMode(nativeMode)
+    }
+
+    private fun enforceBezelSkinMegaBezelInterlock(
+        activatingOverlayBezel: Boolean = false,
+        activatingCustom3dSkin: Boolean = false,
+        activatingMegaBezel: Boolean = false,
+    ) {
+        val edit = unifiedPrefs().edit()
+        if (activatingOverlayBezel) {
+            edit.putBoolean("custom3dSkinEnabled", false)
+            edit.putString("consoleSkin", "none")
+            edit.putString("activeMegaBezelSlangp", "")
+        } else if (activatingCustom3dSkin || activatingMegaBezel) {
+            edit.putString("bezelPreset", "none")
+            if (activatingCustom3dSkin) {
+                edit.putString("activeMegaBezelSlangp", "")
+            }
+            if (activatingMegaBezel) {
+                edit.putBoolean("custom3dSkinEnabled", false)
+                edit.putString("consoleSkin", "none")
+            }
+            if (::bezelImageView.isInitialized) {
+                bezelImageView.visibility = View.GONE
+            }
+        }
+        edit.apply()
     }
 
     private fun resolveInitialAspectMode(): Int {
@@ -798,8 +848,12 @@ class EmulationActivity : Activity() {
     }
 
     private fun applyOptionalBezelOverlay(overridePreset: String? = null) {
-        val preset = overridePreset ?: unifiedPrefs().getString("bezelPreset", "none") ?: "none"
-        if (preset == "none" || preset == "Без рамки" || preset == "No Bezel") {
+        val up = unifiedPrefs()
+        val has3dSkin = up.getBoolean("custom3dSkinEnabled", false) ||
+            (up.getString("consoleSkin", "none")?.let { !it.equals("none", ignoreCase = true) } == true)
+        val hasMegaBezel = !up.getString("activeMegaBezelSlangp", "").isNullOrBlank()
+        val preset = overridePreset ?: up.getString("bezelPreset", "none") ?: "none"
+        if (has3dSkin || hasMegaBezel || preset == "none" || preset == "Без рамки" || preset == "No Bezel") {
             bezelImageView.visibility = View.GONE
             return
         }
@@ -947,7 +1001,7 @@ class EmulationActivity : Activity() {
             }
 
             coreLoadedOk = true
-            NativeLibretroBridge.nativeSetShaderMode(initialShader)
+            applyShaderModeSafe(initialShader)
             NativeLibretroBridge.nativeSetAspectMode(initialAspect)
 
             // Auto-load .srm battery save if present
@@ -1448,6 +1502,12 @@ class EmulationActivity : Activity() {
             MobileControllerProfileManager.HOTKEY_SHADER_NEXT -> if (pressed && NativeLibretroBridge.isLibraryLoaded) {
                 val modes = listOf(
                     NativeLibretroBridge.SHADER_NONE to "Нет",
+                    NativeLibretroBridge.SHADER_FSR31_NATIVE_AA to "AMD FSR 3.1 (Native AA 100%)",
+                    NativeLibretroBridge.SHADER_FSR31_SUPER_QUALITY to "AMD FSR 3.1 (Super Quality 80%)",
+                    NativeLibretroBridge.SHADER_FSR31_QUALITY to "AMD FSR 3.1 (Quality 67%)",
+                    NativeLibretroBridge.SHADER_FSR31_BALANCED to "AMD FSR 3.1 (Balanced 59%)",
+                    NativeLibretroBridge.SHADER_FSR31_PERFORMANCE to "AMD FSR 3.1 (Performance 50%)",
+                    NativeLibretroBridge.SHADER_FSR31_ULTRA_PERFORMANCE to "AMD FSR 3.1 (Ultra Performance 33%)",
                     NativeLibretroBridge.SHADER_SCANLINES_SUBTLE to "Сканлайны",
                     NativeLibretroBridge.SHADER_CRT_ROYALE to "CRT Royale",
                     NativeLibretroBridge.SHADER_CRT_GEOM to "CRT Geom",
@@ -1459,7 +1519,7 @@ class EmulationActivity : Activity() {
                 val cur = NativeLibretroBridge.nativeGetShaderMode()
                 val idx = modes.indexOfFirst { it.first == cur }.let { if (it < 0) 0 else (it + 1) % modes.size }
                 val next = modes[idx]
-                NativeLibretroBridge.nativeSetShaderMode(next.first)
+                applyShaderModeSafe(next.first)
                 persistShaderMode(next.first)
                 Toast.makeText(this, "Шейдер: ${next.second}", Toast.LENGTH_SHORT).show()
             }
@@ -2007,9 +2067,15 @@ fun showInGameQuickDrawer() {
         val displayCard = createStudioGroupCard()
         displayCard.addView(createSectionLabel("Видео и графика"))
 
-        // 6.1 Shader Mode Dropdown (0..7)
+        // 6.1 Shader Mode Dropdown (0..8)
         val shaderLabels = listOf(
             "Без фильтра",
+            "AMD FSR 3.1 (Native AA 100%)",
+            "AMD FSR 3.1 (Super Quality 80%)",
+            "AMD FSR 3.1 (Quality 67%)",
+            "AMD FSR 3.1 (Balanced 59%)",
+            "AMD FSR 3.1 (Performance 50%)",
+            "AMD FSR 3.1 (Ultra Performance 33%)",
             "CRT Royale",
             "CRT Geom",
             "CRT Lottes",
@@ -2020,6 +2086,12 @@ fun showInGameQuickDrawer() {
         )
         val shaderModeMap = listOf(
             NativeLibretroBridge.SHADER_NONE,
+            NativeLibretroBridge.SHADER_FSR31_NATIVE_AA,
+            NativeLibretroBridge.SHADER_FSR31_SUPER_QUALITY,
+            NativeLibretroBridge.SHADER_FSR31_QUALITY,
+            NativeLibretroBridge.SHADER_FSR31_BALANCED,
+            NativeLibretroBridge.SHADER_FSR31_PERFORMANCE,
+            NativeLibretroBridge.SHADER_FSR31_ULTRA_PERFORMANCE,
             NativeLibretroBridge.SHADER_CRT_ROYALE,
             NativeLibretroBridge.SHADER_CRT_GEOM,
             NativeLibretroBridge.SHADER_CRT_LOTTES,
@@ -2028,14 +2100,12 @@ fun showInGameQuickDrawer() {
             NativeLibretroBridge.SHADER_VHS_NTSC,
             NativeLibretroBridge.SHADER_SCANLINES_SUBTLE
         )
-        val curShaderRaw = if (NativeLibretroBridge.isLibraryLoaded) NativeLibretroBridge.nativeGetShaderMode() else resolveInitialShaderMode()
+        val curShaderRaw = resolveInitialShaderMode()
         val curShaderIdx = shaderModeMap.indexOf(curShaderRaw).coerceAtLeast(0)
 
         displayCard.addView(createStyledDropdown("Фильтр / Шейдер", shaderLabels, curShaderIdx, pal, accent) { pos ->
             val chosenMode = shaderModeMap[pos]
-            if (NativeLibretroBridge.isLibraryLoaded) {
-                NativeLibretroBridge.nativeSetShaderMode(chosenMode)
-            }
+            applyShaderModeSafe(chosenMode)
             persistShaderMode(chosenMode)
         })
 
@@ -2060,9 +2130,12 @@ fun showInGameQuickDrawer() {
             else -> 0
         }
         displayCard.addView(createStyledDropdown("Рамка экрана", bezelPresets, curBezelIdx, pal, accent) { pos ->
-            val chosenPreset = bezelPresets[pos]
-            unifiedPrefs().edit().putString("bezelPreset", if (pos == 0) "none" else chosenPreset).apply()
-            applyOptionalBezelOverlay(if (pos == 0) "none" else chosenPreset)
+            val chosenPreset = if (pos == 0) "none" else bezelPresets[pos]
+            if (chosenPreset != "none") {
+                enforceBezelSkinMegaBezelInterlock(activatingOverlayBezel = true)
+            }
+            unifiedPrefs().edit().putString("bezelPreset", chosenPreset).apply()
+            applyOptionalBezelOverlay(chosenPreset)
         })
 
         // 6.3 Internal Resolution Scale (1x - 4x)

@@ -1,0 +1,5 @@
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-keep class com.storm.retroarch.** { *; }
+-keepclassmembers class com.storm.retroarch.** { *; }
+-dontwarn kotlin.**
+-dontwarn kotlinx.**

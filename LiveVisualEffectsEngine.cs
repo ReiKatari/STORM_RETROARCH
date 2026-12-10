@@ -192,6 +192,16 @@ public static class LiveVisualEffectsEngine
         if (s.Contains("geom")) return "crt-geom";
         if (s.Contains("lottes")) return "crt-lottes";
         if (s.Contains("lcd") || s.Contains("gba") || s.Contains("gameboy")) return "lcd-grid";
+        if (s.Contains("fsr"))
+        {
+            if (s.Contains("native")) return "fsr31-native-aa";
+            if (s.Contains("ultra")) return "fsr31-ultra-performance";
+            if (s.Contains("super")) return "fsr31-super-quality";
+            if (s.Contains("quality")) return "fsr31-quality";
+            if (s.Contains("balanced")) return "fsr31-balanced";
+            if (s.Contains("perf")) return "fsr31-performance";
+            return "fsr31-super-quality";
+        }
         if (s.Contains("xbrz") || s.Contains("xbr") || s.Contains("scalefx") || s.Contains("hq")) return "xbrz-4x";
         if (s.Contains("vhs") || s.Contains("ntsc")) return "vhs-ntsc";
         if (s.Contains("scanline") || s.Contains("scanlines") || s.Contains("240p")) return "scanlines-subtle";
@@ -209,7 +219,7 @@ public static class LiveVisualEffectsEngine
         hostGrid.Children.Clear();
 
         string canon = NormalizeShaderId(presetId);
-        if (canon == "none")
+        if (canon == "none" || canon.StartsWith("fsr31", StringComparison.Ordinal))
         {
             hostGrid.Visibility = Visibility.Collapsed;
             return;

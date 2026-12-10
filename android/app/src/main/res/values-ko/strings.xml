@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">STORM RETROARCH</string>
+    <string name="app_subtitle">멀티시스템 Libretro 스튜디오</string>
+    <string name="update_available">업데이트 사용 가능</string>
+    <string name="update_check_now">업데이트 확인</string>
+    <string name="update_downloading">업데이트 다운로드 중</string>
+    <string name="update_installed">업데이트가 성공적으로 설치되었습니다</string>
+</resources>

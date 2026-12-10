@@ -233,12 +233,46 @@ class StormNativeBridge(
                 unifiedEdit.putString("shaderPreset", rawPreset)
                 val mode = when {
                     rawPreset == "none" || rawPreset == "raw" || rawPreset == "pixel_perfect" -> NativeLibretroBridge.SHADER_PIXEL_PERFECT
+                    rawPreset.contains("fsr", true) -> {
+                        val m = NativeLibretroBridge.resolveFsr31Mode(rawPreset)
+                        unifiedEdit.putInt("fsr31QualityTier", NativeLibretroBridge.fsr31TierForMode(m))
+                        m
+                    }
+                    rawPreset.contains("royale", true) -> NativeLibretroBridge.SHADER_CRT_ROYALE
+                    rawPreset.contains("geom", true) -> NativeLibretroBridge.SHADER_CRT_GEOM
+                    rawPreset.contains("lottes", true) -> NativeLibretroBridge.SHADER_CRT_LOTTES
                     rawPreset.contains("crt", true) || rawPreset.contains("scanline", true) -> NativeLibretroBridge.SHADER_CRT_SCANLINES
                     rawPreset.contains("lcd", true) || rawPreset.contains("grid", true) -> NativeLibretroBridge.SHADER_LCD_GRID
-                    rawPreset.contains("bilinear", true) || rawPreset.contains("smooth", true) -> NativeLibretroBridge.SHADER_BILINEAR_SMOOTH
+                    rawPreset.contains("vhs", true) || rawPreset.contains("ntsc", true) -> NativeLibretroBridge.SHADER_VHS_NTSC
+                    rawPreset.contains("bilinear", true) || rawPreset.contains("smooth", true) || rawPreset.contains("xbr", true) -> NativeLibretroBridge.SHADER_BILINEAR_SMOOTH
                     else -> NativeLibretroBridge.SHADER_PIXEL_PERFECT
                 }
                 emuEdit.putInt("shader_mode", mode)
+            }
+            if (patch.has("bezelPreset")) {
+                val rawBezel = patch.optString("bezelPreset", "none").trim()
+                unifiedEdit.putString("bezelPreset", rawBezel)
+                if (rawBezel.isNotEmpty() && !rawBezel.equals("none", ignoreCase = true)) {
+                    unifiedEdit.putBoolean("custom3dSkinEnabled", false)
+                    unifiedEdit.putString("consoleSkin", "none")
+                    unifiedEdit.putString("activeMegaBezelSlangp", "")
+                }
+            }
+            if (patch.has("custom3dSkinEnabled") || patch.has("consoleSkin") || patch.has("activeMegaBezelSlangp")) {
+                val skinOn = patch.optBoolean("custom3dSkinEnabled", false) ||
+                    (patch.has("consoleSkin") && !patch.optString("consoleSkin", "none").equals("none", ignoreCase = true))
+                val megaOn = patch.has("activeMegaBezelSlangp") && patch.optString("activeMegaBezelSlangp", "").isNotBlank()
+                if (patch.has("custom3dSkinEnabled")) unifiedEdit.putBoolean("custom3dSkinEnabled", patch.optBoolean("custom3dSkinEnabled", false))
+                if (patch.has("consoleSkin")) unifiedEdit.putString("consoleSkin", patch.optString("consoleSkin", "none"))
+                if (patch.has("activeMegaBezelSlangp")) unifiedEdit.putString("activeMegaBezelSlangp", patch.optString("activeMegaBezelSlangp", ""))
+                if (skinOn || megaOn) {
+                    unifiedEdit.putString("bezelPreset", "none")
+                }
+                if (skinOn) unifiedEdit.putString("activeMegaBezelSlangp", "")
+                if (megaOn) {
+                    unifiedEdit.putBoolean("custom3dSkinEnabled", false)
+                    unifiedEdit.putString("consoleSkin", "none")
+                }
             }
             if (patch.has("aspectRatio")) {
                 val rawAspect = patch.optString("aspectRatio", "auto")
