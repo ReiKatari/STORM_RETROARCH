@@ -71,3 +71,7 @@ hs_err_pid*.log
 .mypy_cache/
 .DS_Store
 Thumbs.db
+*.cer
+*.crt
+*STORM_Certificate*
+*STORM_SERTIFICATE*
